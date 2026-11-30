@@ -6,6 +6,7 @@ import { NewPasswordStep } from './steps/NewPasswordStep'
 import { OtpStep } from './steps/OtpStep'
 import { PasswordLoginStep } from './steps/PasswordLoginStep'
 import { PhoneStep } from './steps/PhoneStep'
+import { LoadingOverlay } from './ui/LoadingSpinner'
 
 type Props = {
   open: boolean
@@ -48,8 +49,9 @@ export function AuthModal({ open, onClose, flow }: Props) {
       ) : (
         <div className="auth-backdrop" aria-hidden="true" />
       )}
-      <div className="auth-card">
+      <div className={`auth-card${flow.loading ? ' is-loading' : ''}`}>
         <Step flow={flow} />
+        {flow.loading && <LoadingOverlay label="لطفاً صبر کنید..." />}
       </div>
     </div>
   )
