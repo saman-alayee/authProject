@@ -32,11 +32,22 @@ class AuthenticationSettings:
     kavenegar_sender: str
     kavenegar_mode: str
     kavenegar_message_template: str
+    kavenegar_owner_phones: frozenset[str]
 
     @property
     def kavenegar_templates(self) -> dict[str, str]:
         """Backward-compatible alias for older call sites."""
         return self.sms_templates
+
+
+def _parse_owner_phones(raw: object) -> frozenset[str]:
+    from apps.authentication.adapters.sms.hybrid import normalize_owner_phones
+
+    if raw is None:
+        return frozenset()
+    if isinstance(raw, (list, tuple, set, frozenset)):
+        return normalize_owner_phones(tuple(str(item) for item in raw))
+    return normalize_owner_phones(str(raw))
 
 
 @lru_cache(maxsize=1)
@@ -54,7 +65,10 @@ def get_auth_settings() -> AuthenticationSettings:
         },
     )
     sms_provider = str(_get("SMS_PROVIDER", "console")).lower()
-    expose_default = bool(getattr(settings, "DEBUG", False) and sms_provider == "console")
+    expose_default = bool(
+        getattr(settings, "DEBUG", False)
+        and sms_provider in {"console", "hybrid"}
+    )
     return AuthenticationSettings(
         otp_length=int(_get("OTP_LENGTH", 6)),
         otp_ttl_seconds=int(_get("OTP_TTL_SECONDS", 300)),
@@ -75,6 +89,7 @@ def get_auth_settings() -> AuthenticationSettings:
         kavenegar_message_template=str(
             _get("KAVENEGAR_MESSAGE_TEMPLATE", "تست کد تأیید شما: {code}")
         ),
+        kavenegar_owner_phones=_parse_owner_phones(_get("KAVENEGAR_OWNER_PHONES", "")),
     )
 
 

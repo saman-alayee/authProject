@@ -194,8 +194,12 @@ AUTHENTICATION_INVALIDATE_OTHER_SESSIONS_ON_PASSWORD_CHANGE = env_bool(
 )
 
 AUTHENTICATION_SMS_PROVIDER = env("SMS_PROVIDER", "console")
-# When True (default in DEBUG + console provider), OTP is returned as debugOtp in API.
-AUTHENTICATION_SMS_DEBUG_EXPOSE_OTP = env_bool("SMS_DEBUG_EXPOSE_OTP", DEBUG and env("SMS_PROVIDER", "console") == "console")
+# When True (default in DEBUG + console/hybrid), OTP is returned as debugOtp in API for test routes.
+_SMS_PROVIDER_NAME = (env("SMS_PROVIDER", "console") or "console").lower()
+AUTHENTICATION_SMS_DEBUG_EXPOSE_OTP = env_bool(
+    "SMS_DEBUG_EXPOSE_OTP",
+    DEBUG and _SMS_PROVIDER_NAME in {"console", "hybrid"},
+)
 AUTHENTICATION_KAVENEGAR_API_KEY = env("KAVENEGAR_API_KEY", "")
 AUTHENTICATION_KAVENEGAR_SENDER = env("KAVENEGAR_SENDER", "")
 # sms = plain sms/send (needs sender). verify = verify/lookup (needs panel template).
@@ -204,6 +208,8 @@ AUTHENTICATION_KAVENEGAR_MESSAGE_TEMPLATE = env(
     "KAVENEGAR_MESSAGE_TEMPLATE",
     "تست کد تأیید شما: {code}",
 )
+# Comma-separated phones that receive real Kavenegar SMS when SMS_PROVIDER=hybrid.
+AUTHENTICATION_KAVENEGAR_OWNER_PHONES = env("KAVENEGAR_OWNER_PHONES", "")
 AUTHENTICATION_SMS_TEMPLATES = {
     "register": env("KAVENEGAR_REGISTER_TEMPLATE", "verify"),
     "login": env("KAVENEGAR_LOGIN_TEMPLATE", "verify"),

@@ -11,7 +11,7 @@ def otp_send_payload(result: OTPSendResult) -> dict[str, Any]:
         "purpose": result.purpose,
         "expiresIn": result.expires_in,
         "resendAvailableIn": result.resend_available_in,
-        "testMode": bool(result.debug_otp),
+        "testMode": bool(result.test_mode or result.debug_otp),
     }
     if result.debug_otp:
         data["debugOtp"] = result.debug_otp

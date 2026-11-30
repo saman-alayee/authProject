@@ -13,6 +13,7 @@ from django.utils import timezone
 from rest_framework import status
 
 from apps.authentication.adapters.sms import SMSProvider, get_sms_provider
+from apps.authentication.adapters.sms.hybrid import HybridSMSProvider
 from apps.authentication.conf import get_auth_settings
 from apps.authentication.constants import AuthErrorCode
 from apps.authentication.models import AuthAuditLog, OTPChallenge, OTPPurpose
@@ -31,6 +32,7 @@ class OTPSendResult:
     resend_available_in: int
     challenge_id: str
     debug_otp: str | None = None
+    test_mode: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -81,7 +83,8 @@ class OTPService:
             )
 
         template = self.settings.sms_templates.get(purpose, "verify")
-        sms_result = self.sms_provider.send_verify(
+        provider = self.sms_provider
+        sms_result = provider.send_verify(
             phone=phone,
             template=template,
             tokens={"code": code},
@@ -101,7 +104,7 @@ class OTPService:
             )
             raise AuthServiceError(
                 AuthErrorCode.SMS_PROVIDER_ERROR,
-                self.sms_provider.format_error(sms_result),
+                provider.format_error(sms_result),
                 http_status=status.HTTP_502_BAD_GATEWAY,
                 data={"provider": sms_result.provider},
             )
@@ -116,17 +119,23 @@ class OTPService:
             phone=phone,
             success=True,
             ip_address=ip_address,
-            metadata={"purpose": purpose, "message_id": sms_result.message_id},
+            metadata={
+                "purpose": purpose,
+                "message_id": sms_result.message_id,
+                "provider": sms_result.provider,
+            },
         )
         logger.info(
-            "OTP sent phone=%s purpose=%s challenge_id=%s",
+            "OTP sent phone=%s purpose=%s challenge_id=%s provider=%s",
             phone,
             purpose,
             challenge.id,
+            sms_result.provider,
         )
 
+        test_mode = self._is_test_mode_send(provider=provider, sms_result_provider=sms_result.provider)
         debug_otp = None
-        if self.settings.sms_debug_expose_otp and self.settings.sms_provider == "console":
+        if test_mode and self.settings.sms_debug_expose_otp:
             debug_otp = code
             logger.warning(
                 "SMS test mode: OTP exposed in API response for phone=%s purpose=%s",
@@ -141,7 +150,17 @@ class OTPService:
             resend_available_in=self.settings.otp_resend_cooldown_seconds,
             challenge_id=str(challenge.id),
             debug_otp=debug_otp,
+            test_mode=test_mode,
         )
+
+    def _is_test_mode_send(self, *, provider: SMSProvider, sms_result_provider: str) -> bool:
+        if isinstance(provider, HybridSMSProvider):
+            return bool(getattr(provider, "last_test_mode", True))
+        if self.settings.sms_provider == "console" or provider.name == "console":
+            return True
+        if sms_result_provider == "console":
+            return True
+        return False
 
     def verify(
         self,

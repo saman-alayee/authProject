@@ -71,6 +71,17 @@ export function OtpStep({ flow, variant }: Props) {
         disabled={flow.loading}
       />
 
+      {flow.debugOtp && (
+        <button
+          type="button"
+          className="btn-primary"
+          disabled={flow.loading || flow.otp.length < flow.otpLength}
+          onClick={() => flow.submitOtp(flow.otp || flow.debugOtp || '')}
+        >
+          {flow.loading ? '...' : 'تأیید کد'}
+        </button>
+      )}
+
       <button
         type="button"
         className={`btn-resend${canResend ? ' ready' : ''}`}

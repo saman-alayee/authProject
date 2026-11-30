@@ -91,7 +91,7 @@ export function useAuthFlow(open: boolean) {
     setDebugOtp(data.debugOtp ?? null)
     if (data.debugOtp) {
       setOtp(data.debugOtp)
-      setInfo(`حالت تست: کد شما ${data.debugOtp} است.`)
+      setInfo(`حالت تست: کد تأیید شما ${data.debugOtp} است.`)
     }
   }
 
@@ -166,7 +166,7 @@ export function useAuthFlow(open: boolean) {
     applyOtpSendData(data)
 
     if (data.debugOtp) {
-      await verifyOtpCode(data.debugOtp, nextPurpose, phoneNumber)
+      // Hybrid/test: keep OTP visible on screen for confirmation.
       return
     }
 

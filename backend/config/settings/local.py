@@ -26,6 +26,7 @@ if env_bool("USE_SQLITE", True) and not env_bool("USE_POSTGRES", False):
 SESSION_COOKIE_SECURE = False
 CSRF_COOKIE_SECURE = False
 
-# Local SMS test mode (no Kavenegar required)
-AUTHENTICATION_SMS_PROVIDER = env("SMS_PROVIDER", "console") or "console"
+# Hybrid: real Kavenegar SMS for owner phones, console test + debugOtp for others.
+AUTHENTICATION_SMS_PROVIDER = env("SMS_PROVIDER", "hybrid") or "hybrid"
 AUTHENTICATION_SMS_DEBUG_EXPOSE_OTP = env_bool("SMS_DEBUG_EXPOSE_OTP", True)
+AUTHENTICATION_KAVENEGAR_OWNER_PHONES = env("KAVENEGAR_OWNER_PHONES", "09051770091")

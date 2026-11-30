@@ -1,12 +1,12 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import Any
 
 from apps.authentication.conf import get_auth_settings
 
 from .base import SMSProvider
 from .console import ConsoleSMSProvider
+from .hybrid import HybridSMSProvider
 from .kavenegar import KavenegarSMSProvider
 
 ProviderFactory = Callable[[], SMSProvider]
@@ -26,9 +26,29 @@ def _build_kavenegar() -> SMSProvider:
     )
 
 
+def _build_hybrid() -> SMSProvider:
+    settings = get_auth_settings()
+    kavenegar: KavenegarSMSProvider | None = None
+    if settings.kavenegar_api_key and settings.kavenegar_owner_phones:
+        try:
+            kavenegar = KavenegarSMSProvider(
+                api_key=settings.kavenegar_api_key,
+                sender=settings.kavenegar_sender,
+                mode=settings.kavenegar_mode,
+                message_template=settings.kavenegar_message_template,
+            )
+        except ValueError:
+            kavenegar = None
+    return HybridSMSProvider(
+        owner_phones=settings.kavenegar_owner_phones,
+        kavenegar=kavenegar,
+    )
+
+
 PROVIDER_REGISTRY: dict[str, ProviderFactory] = {
     "console": _build_console,
     "kavenegar": _build_kavenegar,
+    "hybrid": _build_hybrid,
 }
 
 
