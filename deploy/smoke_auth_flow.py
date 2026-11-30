@@ -67,6 +67,8 @@ def main() -> int:
     me = client.request("GET", "/api/auth/me/")
     assert me["data"]["user"]["phone"] == phone
 
+    # Session login rotates CSRF — refresh before mutating again.
+    client.bootstrap()
     client.request("POST", "/api/auth/logout/", {})
 
     # login otp for same account (no password)

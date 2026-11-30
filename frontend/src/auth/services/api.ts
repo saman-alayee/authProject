@@ -25,9 +25,9 @@ export class AuthApiError extends Error {
 export function createAuthApi(config: AuthConfig) {
   const base = config.apiBaseUrl.replace(/\/$/, '')
 
-  async function ensureCsrf(): Promise<string> {
+  async function ensureCsrf(forceRefresh = false): Promise<string> {
     const existing = getCookie('csrftoken')
-    if (existing) return existing
+    if (existing && !forceRefresh) return existing
     const res = await fetch(`${base}/api/auth/csrf/`, {
       method: 'GET',
       credentials: 'include',
@@ -124,7 +124,11 @@ export function createAuthApi(config: AuthConfig) {
         body: JSON.stringify({ phone, otp, newPassword, newPasswordConfirm }),
       }),
     me: () => request<{ user: ApiUser }>('/api/auth/me/'),
-    logout: () => request<null>('/api/auth/logout/', { method: 'POST', body: '{}' }),
+    logout: async () => {
+      // Login rotates the CSRF cookie; refresh before logout mutation.
+      await ensureCsrf(true)
+      return request<null>('/api/auth/logout/', { method: 'POST', body: '{}' })
+    },
   }
 }
 
