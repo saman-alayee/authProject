@@ -62,34 +62,36 @@ export function OtpStep({ flow, variant }: Props) {
       {flow.error && <Alert>{flow.error}</Alert>}
       {flow.info && <Alert tone="info">{flow.info}</Alert>}
 
-      <OtpInput
-        length={flow.otpLength}
-        value={flow.otp}
-        onChange={flow.setOtp}
-        onComplete={(code) => flow.submitOtp(code)}
-        autoSubmit={!flow.debugOtp}
-        disabled={flow.loading}
-      />
+      <div className="otp-stack">
+        <OtpInput
+          length={flow.otpLength}
+          value={flow.otp}
+          onChange={flow.setOtp}
+          onComplete={(code) => flow.submitOtp(code)}
+          autoSubmit={!flow.debugOtp}
+          disabled={flow.loading}
+        />
 
-      {flow.debugOtp && (
+        {flow.debugOtp && (
+          <button
+            type="button"
+            className="btn-primary"
+            disabled={flow.loading || flow.otp.length < flow.otpLength}
+            onClick={() => flow.submitOtp(flow.otp || flow.debugOtp || '')}
+          >
+            {flow.loading ? '...' : 'تأیید کد'}
+          </button>
+        )}
+
         <button
           type="button"
-          className="btn-primary"
-          disabled={flow.loading || flow.otp.length < flow.otpLength}
-          onClick={() => flow.submitOtp(flow.otp || flow.debugOtp || '')}
+          className={`btn-resend${canResend ? ' ready' : ''}`}
+          disabled={!canResend || flow.loading}
+          onClick={flow.resendOtp}
         >
-          {flow.loading ? '...' : 'تأیید کد'}
+          {canResend ? 'ارسال مجدد کد' : `ارسال مجدد کد (${toPersianDigits(seconds)} ثانیه)`}
         </button>
-      )}
-
-      <button
-        type="button"
-        className={`btn-resend${canResend ? ' ready' : ''}`}
-        disabled={!canResend || flow.loading}
-        onClick={flow.resendOtp}
-      >
-        {canResend ? 'ارسال مجدد کد' : `ارسال مجدد کد (${toPersianDigits(seconds)} ثانیه)`}
-      </button>
+      </div>
 
       {copy.footer === 'password' && flow.hasPassword && (
         <button
