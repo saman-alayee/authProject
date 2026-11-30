@@ -14,10 +14,11 @@ if env_bool("USE_SQLITE", True) and not env_bool("USE_POSTGRES", False):
             "NAME": BASE_DIR / "db.sqlite3",
         }
     }
+    # FileBasedCache is shared across gunicorn workers (unlike LocMem).
     CACHES = {  # noqa: F405
         "default": {
-            "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
-            "LOCATION": "auth-local",
+            "BACKEND": "django.core.cache.backends.filebased.FileBasedCache",
+            "LOCATION": str(BASE_DIR / ".cache"),
         }
     }
     SESSION_ENGINE = "django.contrib.sessions.backends.db"

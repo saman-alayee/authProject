@@ -67,6 +67,7 @@ export function OtpStep({ flow, variant }: Props) {
         value={flow.otp}
         onChange={flow.setOtp}
         onComplete={(code) => flow.submitOtp(code)}
+        autoSubmit={!flow.debugOtp}
         disabled={flow.loading}
       />
 

@@ -6,6 +6,8 @@ type Props = {
   onChange: (value: string) => void
   onComplete?: (value: string) => void
   disabled?: boolean
+  /** When false, parent-driven fills (e.g. debug OTP) will not auto-submit. */
+  autoSubmit?: boolean
   ariaLabel?: string
 }
 
@@ -15,25 +17,32 @@ export function OtpInput({
   onChange,
   onComplete,
   disabled = false,
+  autoSubmit = true,
   ariaLabel = 'کد تأیید',
 }: Props) {
   const inputsRef = useRef<Array<HTMLInputElement | null>>([])
   const digits = Array.from({ length }, (_, i) => value[i] ?? '')
   const completedRef = useRef('')
+  const lastTypedRef = useRef(false)
 
   useEffect(() => {
     inputsRef.current[0]?.focus()
   }, [])
 
   useEffect(() => {
+    if (!autoSubmit) return
+    // Only auto-submit after user typing/paste, not programmatic value injection.
+    if (!lastTypedRef.current) return
     if (value.length === length && value !== completedRef.current) {
       completedRef.current = value
+      lastTypedRef.current = false
       onComplete?.(value)
     }
     if (value.length < length) completedRef.current = ''
-  }, [value, length, onComplete])
+  }, [value, length, onComplete, autoSubmit])
 
   function updateAt(index: number, char: string) {
+    lastTypedRef.current = true
     const next = digits.slice()
     next[index] = char
     onChange(next.join('').slice(0, length))
@@ -67,6 +76,7 @@ export function OtpInput({
     e.preventDefault()
     const pasted = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, length)
     if (!pasted) return
+    lastTypedRef.current = true
     onChange(pasted)
     const focusIndex = Math.min(pasted.length, length - 1)
     inputsRef.current[focusIndex]?.focus()

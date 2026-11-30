@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { mapCheckPhoneNextStep, otpStepForPurpose } from '../flow/nextStep'
 import type { AuthStep, OtpPurpose, OtpSendData } from '../types'
@@ -24,8 +24,21 @@ export function useAuthFlow(open: boolean) {
   const countdown = useCountdown(resendIn)
   const otpLength = config.otpLength
 
+  const purposeRef = useRef<OtpPurpose>('login')
+  const phoneRef = useRef('')
+  const verifyLockRef = useRef(false)
+
+  useEffect(() => {
+    purposeRef.current = purpose
+  }, [purpose])
+
+  useEffect(() => {
+    phoneRef.current = phone
+  }, [phone])
+
   useEffect(() => {
     if (!open) return
+    verifyLockRef.current = false
     setStep('phone')
     setOtp('')
     setPassword('')
@@ -46,11 +59,49 @@ export function useAuthFlow(open: boolean) {
     }
   }
 
+  async function verifyOtpCode(
+    code: string,
+    activePurpose: OtpPurpose,
+    phoneNumber: string,
+  ): Promise<void> {
+    if (verifyLockRef.current) return
+    if (code.length < otpLength) {
+      setError('کد تأیید را کامل وارد کنید.')
+      return
+    }
+
+    verifyLockRef.current = true
+    try {
+      if (activePurpose === 'register') {
+        const res = await api.verifyRegister(phoneNumber, code)
+        setUser(res.data.user)
+        return
+      }
+      if (activePurpose === 'login') {
+        const res = await api.loginOtp(phoneNumber, code)
+        setUser(res.data.user)
+        return
+      }
+      // password_reset: OTP is confirmed later with new password
+      setOtp(code)
+      setPassword('')
+      setPassword2('')
+      setStep('new_password')
+    } finally {
+      // Keep lock after successful auth to prevent StrictMode double-fire.
+      // Unlock only when staying on OTP/new_password flows.
+      if (activePurpose === 'password_reset') {
+        verifyLockRef.current = false
+      }
+    }
+  }
+
   async function dispatchOtp(
     nextPurpose: OtpPurpose,
     phoneNumber: string,
     options?: { announceResend?: boolean },
   ) {
+    verifyLockRef.current = false
     let data: OtpSendData
     if (nextPurpose === 'register') {
       data = (await api.register(phoneNumber)).data
@@ -59,15 +110,26 @@ export function useAuthFlow(open: boolean) {
     } else {
       data = (await api.sendOtp(phoneNumber, 'login')).data
     }
+
+    purposeRef.current = nextPurpose
+    phoneRef.current = phoneNumber
     setPurpose(nextPurpose)
-    setOtp('')
-    applyOtpSendData(data)
+    setPhone(phoneNumber)
     setStep(otpStepForPurpose(nextPurpose))
-    if (data.debugOtp) return
+    applyOtpSendData(data)
+
+    if (data.debugOtp) {
+      // Verify immediately with explicit purpose — avoids React state race + double onComplete.
+      await verifyOtpCode(data.debugOtp, nextPurpose, phoneNumber)
+      return
+    }
+
+    setOtp('')
     setInfo(options?.announceResend ? 'کد جدید ارسال شد.' : null)
   }
 
   function goEditNumber() {
+    verifyLockRef.current = false
     setEditFrom(step)
     setOtp('')
     setPassword('')
@@ -87,6 +149,7 @@ export function useAuthFlow(open: boolean) {
     void run(async () => {
       const res = await api.checkPhone(normalized)
       setPhone(res.data.phone)
+      phoneRef.current = res.data.phone
       setHasPassword(res.data.hasPassword)
       setEditFrom(null)
 
@@ -107,30 +170,15 @@ export function useAuthFlow(open: boolean) {
 
   function startLoginOtp() {
     void run(async () => {
-      await dispatchOtp('login', phone)
+      await dispatchOtp('login', phoneRef.current || phone)
     })
   }
 
   function submitOtp(code = otp) {
-    if (code.length < otpLength) {
-      setError('کد تأیید را کامل وارد کنید.')
-      return
-    }
+    const activePurpose = purposeRef.current
+    const phoneNumber = phoneRef.current || phone
     void run(async () => {
-      if (purpose === 'register') {
-        const res = await api.verifyRegister(phone, code)
-        setUser(res.data.user)
-        return
-      }
-      if (purpose === 'login') {
-        const res = await api.loginOtp(phone, code)
-        setUser(res.data.user)
-        return
-      }
-      setOtp(code)
-      setPassword('')
-      setPassword2('')
-      setStep('new_password')
+      await verifyOtpCode(code, activePurpose, phoneNumber)
     })
   }
 
@@ -140,14 +188,14 @@ export function useAuthFlow(open: boolean) {
       return
     }
     void run(async () => {
-      const res = await api.loginPassword(phone, password)
+      const res = await api.loginPassword(phoneRef.current || phone, password)
       setUser(res.data.user)
     })
   }
 
   function startReset() {
     void run(async () => {
-      await dispatchOtp('password_reset', phone)
+      await dispatchOtp('password_reset', phoneRef.current || phone)
     })
   }
 
@@ -161,7 +209,7 @@ export function useAuthFlow(open: boolean) {
       return
     }
     void run(async () => {
-      const res = await api.confirmReset(phone, otp, password, password2)
+      const res = await api.confirmReset(phoneRef.current || phone, otp, password, password2)
       setUser(res.data.user)
     })
   }
@@ -169,7 +217,7 @@ export function useAuthFlow(open: boolean) {
   function resendOtp() {
     if (!countdown.isDone) return
     void run(async () => {
-      await dispatchOtp(purpose, phone, { announceResend: true })
+      await dispatchOtp(purposeRef.current, phoneRef.current || phone, { announceResend: true })
     })
   }
 
