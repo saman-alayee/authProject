@@ -1,0 +1,81 @@
+"""OTP send rate limiting — isolated from OTP orchestration."""
+from __future__ import annotations
+
+from django.core.cache import cache
+from rest_framework import status
+
+from apps.authentication.conf import AuthenticationSettings
+from apps.authentication.constants import AuthErrorCode
+from apps.authentication.utils.exceptions import AuthServiceError
+
+
+class OTPRateLimiter:
+    def __init__(self, settings: AuthenticationSettings) -> None:
+        self.settings = settings
+
+    def enforce_before_send(self, *, phone: str, purpose: str, ip_address: str | None) -> None:
+        self._enforce_resend_cooldown(phone, purpose)
+        self._enforce_hourly_caps(phone=phone, ip_address=ip_address)
+
+    def mark_sent(self, *, phone: str, purpose: str, ip_address: str | None) -> None:
+        cache.set(
+            self._cooldown_key(phone, purpose),
+            True,
+            timeout=self.settings.otp_resend_cooldown_seconds,
+        )
+        self._incr_hourly(self._phone_hour_key(phone))
+        if ip_address:
+            self._incr_hourly(self._ip_hour_key(ip_address))
+
+    def _enforce_resend_cooldown(self, phone: str, purpose: str) -> None:
+        key = self._cooldown_key(phone, purpose)
+        ttl = cache.ttl(key) if hasattr(cache, "ttl") else None
+        if cache.get(key):
+            retry_after = (
+                ttl
+                if isinstance(ttl, int) and ttl > 0
+                else self.settings.otp_resend_cooldown_seconds
+            )
+            raise AuthServiceError(
+                AuthErrorCode.RATE_LIMITED,
+                "لطفاً برای ارسال مجدد کمی صبر کنید.",
+                http_status=status.HTTP_429_TOO_MANY_REQUESTS,
+                data={"retryAfter": retry_after},
+            )
+
+    def _enforce_hourly_caps(self, *, phone: str, ip_address: str | None) -> None:
+        phone_count = cache.get(self._phone_hour_key(phone), 0)
+        if phone_count >= self.settings.otp_max_sends_per_phone_hour:
+            raise AuthServiceError(
+                AuthErrorCode.RATE_LIMITED,
+                "سقف ارسال پیامک برای این شماره تکمیل شده است.",
+                http_status=status.HTTP_429_TOO_MANY_REQUESTS,
+            )
+        if ip_address:
+            ip_count = cache.get(self._ip_hour_key(ip_address), 0)
+            if ip_count >= self.settings.otp_max_sends_per_ip_hour:
+                raise AuthServiceError(
+                    AuthErrorCode.RATE_LIMITED,
+                    "سقف ارسال پیامک برای این آدرس تکمیل شده است.",
+                    http_status=status.HTTP_429_TOO_MANY_REQUESTS,
+                )
+
+    @staticmethod
+    def _incr_hourly(key: str) -> None:
+        cache.add(key, 0, timeout=3600)
+        try:
+            cache.incr(key)
+        except ValueError:
+            cache.set(key, 1, timeout=3600)
+
+    @staticmethod
+    def _cooldown_key(phone: str, purpose: str) -> str:
+        return f"auth:otp:cooldown:{purpose}:{phone}"
+
+    @staticmethod
+    def _phone_hour_key(phone: str) -> str:
+        return f"auth:otp:phone_hour:{phone}"
+
+    @staticmethod
+    def _ip_hour_key(ip_address: str) -> str:
+        return f"auth:otp:ip_hour:{ip_address}"

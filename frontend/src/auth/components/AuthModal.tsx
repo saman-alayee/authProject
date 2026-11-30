@@ -1,0 +1,48 @@
+import { useEffect, type ComponentType } from 'react'
+import type { AuthFlowController } from '../hooks/useAuthFlow'
+import type { AuthStep } from '../types'
+import { NewPasswordStep } from './steps/NewPasswordStep'
+import { OtpStep } from './steps/OtpStep'
+import { PasswordLoginStep } from './steps/PasswordLoginStep'
+import { PhoneStep } from './steps/PhoneStep'
+
+type Props = {
+  open: boolean
+  onClose: () => void
+  flow: AuthFlowController
+}
+
+type StepComponent = ComponentType<{ flow: AuthFlowController }>
+
+const STEP_REGISTRY: Record<AuthStep, StepComponent> = {
+  phone: PhoneStep,
+  otp_register: ({ flow }) => <OtpStep flow={flow} variant="otp_register" />,
+  otp_login: ({ flow }) => <OtpStep flow={flow} variant="otp_login" />,
+  otp_reset: ({ flow }) => <OtpStep flow={flow} variant="otp_reset" />,
+  password: PasswordLoginStep,
+  new_password: NewPasswordStep,
+}
+
+export function AuthModal({ open, onClose, flow }: Props) {
+  useEffect(() => {
+    if (!open) return
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open, onClose])
+
+  if (!open) return null
+
+  const Step = STEP_REGISTRY[flow.step]
+
+  return (
+    <div className="auth-overlay" role="dialog" aria-modal="true">
+      <button type="button" className="auth-backdrop" aria-label="بستن" onClick={onClose} />
+      <div className="auth-card">
+        <Step flow={flow} />
+      </div>
+    </div>
+  )
+}
