@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { BrandLogo } from './BrandLogo'
 
@@ -18,8 +18,15 @@ export function SiteShell({ children, authOpen = false, onOpenAuth }: Props) {
     function onDoc(e: MouseEvent) {
       if (!menuRef.current?.contains(e.target as Node)) setMenuOpen(false)
     }
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape') setMenuOpen(false)
+    }
     document.addEventListener('mousedown', onDoc)
-    return () => document.removeEventListener('mousedown', onDoc)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onDoc)
+      document.removeEventListener('keydown', onKey)
+    }
   }, [menuOpen])
 
   useEffect(() => {
@@ -27,6 +34,8 @@ export function SiteShell({ children, authOpen = false, onOpenAuth }: Props) {
   }, [status])
 
   const heroUrl = config.brand.heroUrl ?? '/brand/hero.png'
+  const initials = useMemo(() => getInitials(user?.fullName || user?.firstName || ''), [user])
+  const displayName = user?.fullName || 'حساب کاربری'
 
   return (
     <div
@@ -46,39 +55,59 @@ export function SiteShell({ children, authOpen = false, onOpenAuth }: Props) {
           )}
 
           {status === 'authenticated' && user && user.profileCompleted && (
-            <div className="account-menu" ref={menuRef}>
+            <div className={`account-menu${menuOpen ? ' is-open' : ''}`} ref={menuRef}>
               <button
                 type="button"
                 className="btn-account"
                 aria-expanded={menuOpen}
+                aria-haspopup="menu"
                 onClick={() => setMenuOpen((v) => !v)}
               >
-                <UserIcon />
-                <span>{user.fullName || 'حساب کاربری'}</span>
+                <span className="account-avatar" aria-hidden="true">
+                  {initials}
+                </span>
+                <span className="account-trigger-text">
+                  <span className="account-trigger-name">{displayName}</span>
+                  <span className="account-trigger-phone" dir="ltr">
+                    {user.phone}
+                  </span>
+                </span>
                 <ChevronIcon open={menuOpen} />
               </button>
+
               {menuOpen && (
-                <div className="account-dropdown">
-                  <div className="account-meta">
-                    <strong>{user.fullName || 'کاربر'}</strong>
-                    <span dir="ltr">{user.phone}</span>
+                <div className="account-dropdown" role="menu">
+                  <div className="account-panel-head">
+                    <span className="account-avatar lg" aria-hidden="true">
+                      {initials}
+                    </span>
+                    <div className="account-panel-meta">
+                      <strong>{displayName}</strong>
+                      <span className="account-phone" dir="ltr">
+                        {formatPhone(user.phone)}
+                      </span>
+                      {user.email && <span className="account-email">{user.email}</span>}
+                    </div>
                   </div>
+
+                  <div className="account-panel-divider" />
+
                   <button
                     type="button"
-                    className="btn-logout"
+                    className="account-action danger"
+                    role="menuitem"
                     onClick={() => {
                       setMenuOpen(false)
                       void logout()
                     }}
                   >
                     <LogoutIcon />
-                    خروج
+                    <span>خروج از حساب</span>
                   </button>
                 </div>
               )}
             </div>
           )}
-
         </div>
       </header>
 
@@ -87,29 +116,30 @@ export function SiteShell({ children, authOpen = false, onOpenAuth }: Props) {
   )
 }
 
-function UserIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <circle cx="12" cy="8" r="3.5" stroke="currentColor" strokeWidth="1.7" />
-      <path
-        d="M5 19c1.8-3.2 4-4.8 7-4.8s5.2 1.6 7 4.8"
-        stroke="currentColor"
-        strokeWidth="1.7"
-        strokeLinecap="round"
-      />
-    </svg>
-  )
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean)
+  if (parts.length === 0) return '؟'
+  if (parts.length === 1) return parts[0].slice(0, 1)
+  return `${parts[0].slice(0, 1)}${parts[1].slice(0, 1)}`
+}
+
+function formatPhone(phone: string): string {
+  const digits = phone.replace(/\D/g, '')
+  if (digits.length === 11) {
+    return `${digits.slice(0, 4)} ${digits.slice(4, 7)} ${digits.slice(7)}`
+  }
+  return phone
 }
 
 function ChevronIcon({ open }: { open: boolean }) {
   return (
     <svg
+      className={`account-chevron${open ? ' open' : ''}`}
       width="14"
       height="14"
       viewBox="0 0 24 24"
       fill="none"
       aria-hidden="true"
-      style={{ transform: open ? 'rotate(180deg)' : undefined }}
     >
       <path
         d="M6 9l6 6 6-6"
