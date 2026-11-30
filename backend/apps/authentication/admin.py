@@ -5,14 +5,21 @@ from django.contrib.auth.admin import UserAdmin as DjangoUserAdmin
 
 from apps.authentication.models import AuthAuditLog, OTPChallenge, User
 
+admin.site.site_header = "Auth Project Admin"
+admin.site.site_title = "Auth Admin"
+admin.site.index_title = "Authentication management"
+
 
 @admin.register(User)
 class UserAdmin(DjangoUserAdmin):
+    """Registered accounts: phone identity, profile fields, and access flags."""
+
     ordering = ("-date_joined",)
     list_display = (
         "phone",
         "first_name",
         "last_name",
+        "email",
         "profile_completed",
         "is_active",
         "is_staff",
@@ -23,11 +30,20 @@ class UserAdmin(DjangoUserAdmin):
     search_fields = ("phone", "first_name", "last_name", "email")
     readonly_fields = ("date_joined", "last_login", "password_set_at", "session_version")
     fieldsets = (
-        (None, {"fields": ("phone", "password")}),
-        ("Profile", {"fields": ("first_name", "last_name", "email", "profile_completed")}),
+        ("Account", {"fields": ("phone", "password"), "description": "Login identity (Iranian mobile)."}),
+        (
+            "Profile",
+            {
+                "fields": ("first_name", "last_name", "email", "profile_completed"),
+                "description": "Collected after OTP during registration.",
+            },
+        ),
         (
             "Permissions",
-            {"fields": ("is_active", "is_staff", "is_superuser", "groups", "user_permissions")},
+            {
+                "fields": ("is_active", "is_staff", "is_superuser", "groups", "user_permissions"),
+                "description": "Staff/superuser control Django admin access.",
+            },
         ),
         ("Meta", {"fields": ("date_joined", "last_login", "password_set_at", "session_version")}),
     )
@@ -58,6 +74,8 @@ class UserAdmin(DjangoUserAdmin):
 
 @admin.register(OTPChallenge)
 class OTPChallengeAdmin(admin.ModelAdmin):
+    """OTP send/verify attempts — useful for support and SMS debugging (hashed codes only)."""
+
     list_display = (
         "phone",
         "purpose",
@@ -70,11 +88,15 @@ class OTPChallengeAdmin(admin.ModelAdmin):
     list_filter = ("purpose", "is_consumed", "send_status")
     search_fields = ("phone", "provider_message_id")
     readonly_fields = ("code_hash", "created_at", "consumed_at")
+    ordering = ("-created_at",)
 
 
 @admin.register(AuthAuditLog)
 class AuthAuditLogAdmin(admin.ModelAdmin):
+    """Security/audit trail of auth events (login, register, OTP, password changes)."""
+
     list_display = ("event_type", "phone", "success", "ip_address", "created_at")
     list_filter = ("event_type", "success")
     search_fields = ("phone",)
     readonly_fields = ("created_at",)
+    ordering = ("-created_at",)

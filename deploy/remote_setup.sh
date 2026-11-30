@@ -6,6 +6,8 @@ cd /opt/authProject
 export DJANGO_SETTINGS_MODULE=config.settings.local
 export PYTHONPATH=/opt/authProject/backend
 
+cd /opt/authProject/backend
+/opt/authProject/.venv/bin/python manage.py collectstatic --noinput
 /opt/authProject/.venv/bin/python - <<'PY'
 from django.utils import timezone
 import django
@@ -97,6 +99,18 @@ server {
         proxy_set_header X-Forwarded-Proto $scheme;
         proxy_set_header Cookie $http_cookie;
         proxy_pass_header Set-Cookie;
+    }
+
+    # Django admin CSS/JS (WhiteNoise) — must NOT fall through to SPA index.html
+    location /static/ {
+        proxy_pass http://127.0.0.1:8001;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        expires 7d;
+        add_header Cache-Control "public";
     }
 
     location / {
