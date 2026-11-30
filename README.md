@@ -9,11 +9,14 @@
 - SMS: `console` | `kavenegar` | `hybrid`
 - Ops: Docker Compose
 
-## اجرای Docker (پیشنهادی)
+## اجرای Docker (لوکال / اختیاری)
+
+> استقرار فعلی سرور همچنان بدون Docker (nginx + gunicorn) است. این استک فقط برای اجرای محلی یا استقرار اختیاری Docker است.
 
 ```bash
 cp .env.example .env
 docker compose up --build -d
+# یا: bash deploy/docker_up.sh
 ```
 
 سرویس‌ها:
@@ -36,7 +39,7 @@ docker compose up --build -d
 docker compose down
 ```
 
-پورت عمومی با `PUBLIC_PORT` در `.env` تنظیم می‌شود (پیش‌فرض `8080`). API روی هاست پابلیش نمی‌شود و فقط از طریق Nginx در دسترس است.
+پورت عمومی با `PUBLIC_PORT` در `.env` تنظیم می‌شود (پیش‌فرض `8080`). بک‌اند روی هاست پابلیش نمی‌شود و فقط از طریق Nginx در دسترس است.
 
 ## توسعه لوکال بدون Docker
 
