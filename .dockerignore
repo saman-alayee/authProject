@@ -1,0 +1,16 @@
+.git
+.github
+.venv
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+**/.mypy_cache
+**/node_modules
+**/dist
+**/.cache
+**/*.sqlite3
+**/.env
+agent-transcripts
+docs
+*.md
+!README.md

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { mapCheckPhoneNextStep, otpStepForPurpose } from '../flow/nextStep'
-import type { AuthStep, OtpPurpose, OtpSendData, ProfileForm } from '../types'
+import type { ApiUser, AuthStep, OtpPurpose, OtpSendData, ProfileForm } from '../types'
 import { passwordRulesSatisfied } from '../utils/passwordRules'
 import { isValidIranMobile, normalizePhoneInput } from '../validators/phone'
 import { useAsyncAction } from './useAsyncAction'
@@ -95,6 +95,16 @@ export function useAuthFlow(open: boolean) {
     }
   }
 
+  function applyAuthenticatedUser(nextUser: ApiUser, nextStep?: string) {
+    setUser(nextUser)
+    if (!nextUser.profileCompleted || nextStep === 'complete_profile') {
+      awaitingProfileRef.current = true
+      setStep('complete_profile')
+      return
+    }
+    awaitingProfileRef.current = false
+  }
+
   async function verifyOtpCode(
     code: string,
     activePurpose: OtpPurpose,
@@ -122,13 +132,7 @@ export function useAuthFlow(open: boolean) {
       }
       if (activePurpose === 'login') {
         const res = await api.loginOtp(phoneNumber, code)
-        setUser(res.data.user)
-        if (!res.data.user.profileCompleted || res.data.nextStep === 'complete_profile') {
-          awaitingProfileRef.current = true
-          setStep('complete_profile')
-          return
-        }
-        awaitingProfileRef.current = false
+        applyAuthenticatedUser(res.data.user, res.data.nextStep)
         return
       }
       // password_reset: OTP is confirmed later with new password
@@ -235,13 +239,7 @@ export function useAuthFlow(open: boolean) {
     }
     void run(async () => {
       const res = await api.loginPassword(phoneRef.current || phone, password)
-      setUser(res.data.user)
-      if (!res.data.user.profileCompleted || res.data.nextStep === 'complete_profile') {
-        awaitingProfileRef.current = true
-        setStep('complete_profile')
-      } else {
-        awaitingProfileRef.current = false
-      }
+      applyAuthenticatedUser(res.data.user, res.data.nextStep)
     })
   }
 
@@ -262,9 +260,7 @@ export function useAuthFlow(open: boolean) {
     }
     void run(async () => {
       const res = await api.confirmReset(phoneRef.current || phone, otp, password, password2)
-      setUser(res.data.user)
-      awaitingProfileRef.current = !res.data.user.profileCompleted
-      if (!res.data.user.profileCompleted) setStep('complete_profile')
+      applyAuthenticatedUser(res.data.user)
     })
   }
 

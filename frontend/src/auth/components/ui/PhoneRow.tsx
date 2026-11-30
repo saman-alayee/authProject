@@ -5,12 +5,15 @@ import { PencilIcon } from './PencilIcon'
 type Props = {
   phone: string
   onEdit: () => void
+  tight?: boolean
+  accent?: boolean
 }
 
-export function PhoneRow({ phone, onEdit }: Props) {
+export function PhoneRow({ phone, onEdit, tight = false, accent = false }: Props) {
+  const numberClass = accent ? 'phone-row-number accent' : 'phone-row-number'
   return (
-    <div className="phone-row">
-      <PhoneText value={toDisplayPhone(phone)} className="phone-row-number" />
+    <div className={`phone-row${tight ? ' tight' : ''}`}>
+      <PhoneText value={toDisplayPhone(phone)} className={numberClass} />
       <button type="button" className="link-btn edit-link" onClick={onEdit}>
         <PencilIcon />
         ویرایش شماره

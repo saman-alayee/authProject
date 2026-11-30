@@ -1,10 +1,8 @@
 import type { AuthFlowController } from '../../hooks/useAuthFlow'
-import { toDisplayPhone } from '../../validators/phone'
 import { BrandLogo } from '../BrandLogo'
-import { PhoneText } from '../PhoneText'
 import { Alert } from '../ui/Alert'
 import { PasswordField } from '../ui/PasswordField'
-import { PencilIcon } from '../ui/PencilIcon'
+import { PhoneRow } from '../ui/PhoneRow'
 
 type Props = {
   flow: AuthFlowController
@@ -18,14 +16,7 @@ export function PasswordLoginStep({ flow }: Props) {
       </div>
 
       <h1 className="auth-title">رمز عبور</h1>
-
-      <div className="phone-row tight">
-        <PhoneText value={toDisplayPhone(flow.phone)} className="phone-row-number accent" />
-        <button type="button" className="link-btn edit-link" onClick={flow.goEditNumber}>
-          <PencilIcon />
-          ویرایش شماره
-        </button>
-      </div>
+      <PhoneRow phone={flow.phone} onEdit={flow.goEditNumber} tight accent />
 
       <div className="password-label-row">
         <p className="auth-message inline">رمز عبور خود را وارد کنید</p>

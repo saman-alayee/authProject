@@ -12,9 +12,11 @@ SECURE_BROWSER_XSS_FILTER = True
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = "DENY"
 
-# Ensure SMS test mode can be enabled in Docker without Kavenegar.
-AUTHENTICATION_SMS_PROVIDER = env("SMS_PROVIDER", "console")
+# Hybrid/console test OTP can stay on for staging; default off for pure kavenegar.
+_SMS_PROVIDER = (env("SMS_PROVIDER", "hybrid") or "hybrid").lower()
+AUTHENTICATION_SMS_PROVIDER = _SMS_PROVIDER
 AUTHENTICATION_SMS_DEBUG_EXPOSE_OTP = env_bool(
     "SMS_DEBUG_EXPOSE_OTP",
-    AUTHENTICATION_SMS_PROVIDER == "console",
+    _SMS_PROVIDER in {"console", "hybrid"},
 )
+AUTHENTICATION_KAVENEGAR_OWNER_PHONES = env("KAVENEGAR_OWNER_PHONES", "")

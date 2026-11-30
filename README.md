@@ -1,51 +1,73 @@
-# سامانه احراز هویت مستقل (Django + React)
+# سامانه احراز هویت (Django + React)
 
-ماژول احراز هویت قابل استفاده مجدد با تمرکز بر امنیت، معماری ماژولار، UX حرفه‌ای و استقرار با Docker.
+ماژول احراز هویت قابل استفاده مجدد با OTP موبایل، سشن امن، SMS هیبرید (کاوه‌نگار/تست) و استقرار Docker.
 
-> وضعیت فعلی: **مرحله ۲ — زیرساخت بک‌اند** تکمیل و تست شده است (۲۷ تست pytest سبز).
+## استک
 
-## مستندات مرحلهٔ معماری
-
-| سند | شرح |
-|---|---|
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | معماری سیستم، مدل داده، امنیت، SMS، فرانت |
-| [docs/API_CONTRACT.md](docs/API_CONTRACT.md) | قرارداد REST و شکل پاسخ‌ها |
-| [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) | برنامهٔ اجرایی شش‌مرحله‌ای |
-
-مستندات نصب کامل، یکپارچه‌سازی و امنیت در مراحل ۵ و ۶ تکمیل می‌شوند.
-
-## استک هدف
-
-- Backend: Django, Django REST Framework, PostgreSQL, Redis, Kavenegar (VerifyLookup)
-- Frontend: React, TypeScript, Vite
-- Tests: pytest, Vitest, Playwright
+- Backend: Django 5, DRF, PostgreSQL, Redis, Gunicorn
+- Frontend: React, TypeScript, Vite, Nginx
+- SMS: `console` | `kavenegar` | `hybrid`
 - Ops: Docker Compose
 
-### تنظیم تم فرم احراز هویت
-
-در `frontend/.env` می‌توانید تم را تغییر دهید:
-
-```env
-VITE_AUTH_THEME=premium  # premium | classic
-```
-
-- `premium`: فرم خلاقانه و برجسته
-- `classic`: فرم ساده و مینیمال
-
-## اجرای با Docker
+## اجرای Docker (پیشنهادی)
 
 ```bash
-docker compose up --build
+cp .env.example .env
+docker compose up --build -d
 ```
 
 سرویس‌ها:
-- Frontend + Nginx: http://localhost
-- Backend API مستقیم: http://localhost:8000
-- Swagger: http://localhost/api/docs/ یا http://localhost:8000/api/docs/
-- Admin: http://localhost/admin/
+
+| سرویس | آدرس |
+|---|---|
+| اپ + Nginx | http://localhost:8080 |
+| Admin | http://localhost:8080/admin/ |
+| Swagger | http://localhost:8080/api/docs/ |
+| Health | http://localhost:8080/healthz |
+
+ادمین پیش‌فرض (قابل تغییر در `.env`):
+
+- یوزر: `09120000000`
+- پسورد: `AdminPass!234`
 
 توقف:
 
 ```bash
 docker compose down
 ```
+
+پورت عمومی با `PUBLIC_PORT` در `.env` تنظیم می‌شود (پیش‌فرض `8080`). API روی هاست پابلیش نمی‌شود و فقط از طریق Nginx در دسترس است.
+
+## توسعه لوکال بدون Docker
+
+```bash
+# backend
+cd backend
+python -m venv ../.venv
+../.venv/Scripts/activate   # Windows
+pip install -r requirements/local.txt
+cp .env.example .env
+python manage.py migrate
+python manage.py runserver
+
+# frontend
+cd frontend
+npm install
+npm run dev
+```
+
+## تست
+
+```bash
+cd backend
+pytest
+python ../deploy/smoke_auth_flow.py http://127.0.0.1:8080
+```
+
+## مستندات
+
+| سند | شرح |
+|---|---|
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | معماری |
+| [docs/API_CONTRACT.md](docs/API_CONTRACT.md) | قرارداد API |
+| [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) | برنامه اجرایی |

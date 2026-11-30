@@ -47,6 +47,13 @@ def _user_payload(user) -> dict:
     return UserSerializer(user).data
 
 
+def _login_success_data(user) -> dict:
+    payload: dict = {"user": _user_payload(user)}
+    if not user.profile_completed:
+        payload["nextStep"] = AuthNextStep.COMPLETE_PROFILE
+    return payload
+
+
 def _send_login_otp(phone: str, request: Request):
     return LoginService().send_login_otp(raw_phone=phone, request=request)
 
@@ -109,7 +116,7 @@ class RegisterView(APIView):
             request=request,
         )
         return success_response(
-            code="OTP_SENT",
+            code=AuthResponseCode.OTP_SENT,
             message="کد تأیید ارسال شد.",
             data=otp_send_payload(result),
         )
@@ -169,13 +176,10 @@ class OTPVerifyView(APIView):
                 otp=otp,
                 request=request,
             )
-            payload: dict = {"user": _user_payload(user)}
-            if not user.profile_completed:
-                payload["nextStep"] = AuthNextStep.COMPLETE_PROFILE
             return success_response(
                 code=AuthResponseCode.LOGGED_IN,
                 message="ورود موفق.",
-                data=payload,
+                data=_login_success_data(user),
             )
 
         return error_response(
@@ -199,13 +203,10 @@ class LoginOTPView(APIView):
             otp=serializer.validated_data["otp"],
             request=request,
         )
-        payload: dict = {"user": _user_payload(user)}
-        if not user.profile_completed:
-            payload["nextStep"] = AuthNextStep.COMPLETE_PROFILE
         return success_response(
             code=AuthResponseCode.LOGGED_IN,
             message="ورود موفق.",
-            data=payload,
+            data=_login_success_data(user),
         )
 
 
@@ -222,13 +223,10 @@ class LoginPasswordView(APIView):
             password=serializer.validated_data["password"],
             request=request,
         )
-        payload: dict = {"user": _user_payload(user)}
-        if not user.profile_completed:
-            payload["nextStep"] = AuthNextStep.COMPLETE_PROFILE
         return success_response(
             code=AuthResponseCode.LOGGED_IN,
             message="ورود موفق.",
-            data=payload,
+            data=_login_success_data(user),
         )
 
 
@@ -316,7 +314,7 @@ class ResetPasswordView(APIView):
             request=request,
         )
         return success_response(
-            code="OTP_SENT",
+            code=AuthResponseCode.OTP_SENT,
             message="کد بازیابی ارسال شد.",
             data=otp_send_payload(result),
         )
@@ -362,7 +360,7 @@ class PhoneChangeView(APIView):
             request=request,
         )
         return success_response(
-            code="OTP_SENT",
+            code=AuthResponseCode.OTP_SENT,
             message="کد تأیید به شماره جدید ارسال شد.",
             data=otp_send_payload(result),
         )
