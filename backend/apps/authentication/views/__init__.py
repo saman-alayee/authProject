@@ -1,6 +1,7 @@
 from .auth import (
     ChangePasswordView,
     CheckPhoneView,
+    CompleteProfileView,
     CSRFView,
     LoginOTPView,
     LoginPasswordView,
@@ -19,6 +20,7 @@ from .auth import (
 __all__ = [
     "ChangePasswordView",
     "CheckPhoneView",
+    "CompleteProfileView",
     "CSRFView",
     "LoginOTPView",
     "LoginPasswordView",

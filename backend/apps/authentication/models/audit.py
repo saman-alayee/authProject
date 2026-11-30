@@ -13,6 +13,7 @@ class AuthAuditLog(models.Model):
         OTP_VERIFIED = "otp_verified", "OTP verified"
         OTP_FAILED = "otp_failed", "OTP failed"
         REGISTERED = "registered", "Registered"
+        PROFILE_COMPLETED = "profile_completed", "Profile completed"
         LOGIN_OTP = "login_otp", "Login OTP"
         LOGIN_PASSWORD = "login_password", "Login password"
         LOGIN_FAILED = "login_failed", "Login failed"

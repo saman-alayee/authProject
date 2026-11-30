@@ -5,22 +5,31 @@ import { useAuth } from '../context/AuthContext'
 import { useAuthFlow } from '../hooks/useAuthFlow'
 
 export function AuthFlow() {
-  const { status } = useAuth()
+  const { status, user } = useAuth()
   const [authOpen, setAuthOpen] = useState(false)
-  const flow = useAuthFlow(authOpen)
+  const needsProfile = Boolean(user && !user.profileCompleted)
+  const flow = useAuthFlow(authOpen || needsProfile)
 
   useEffect(() => {
-    if (status === 'authenticated') setAuthOpen(false)
-  }, [status])
+    if (needsProfile) {
+      setAuthOpen(true)
+      return
+    }
+    if (status === 'authenticated' && user?.profileCompleted) {
+      setAuthOpen(false)
+    }
+  }, [status, user, needsProfile])
+
+  const modalOpen = authOpen || needsProfile
 
   return (
-    <SiteShell
-      authOpen={authOpen && status !== 'authenticated'}
-      onOpenAuth={() => setAuthOpen(true)}
-    >
+    <SiteShell authOpen={modalOpen} onOpenAuth={() => setAuthOpen(true)}>
       <AuthModal
-        open={authOpen && status !== 'authenticated'}
-        onClose={() => setAuthOpen(false)}
+        open={modalOpen}
+        onClose={() => {
+          if (needsProfile) return
+          setAuthOpen(false)
+        }}
         flow={flow}
       />
     </SiteShell>

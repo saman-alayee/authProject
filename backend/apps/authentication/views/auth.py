@@ -13,6 +13,7 @@ from apps.authentication.models import OTPPurpose
 from apps.authentication.serializers import (
     ChangePasswordSerializer,
     CheckPhoneSerializer,
+    CompleteProfileSerializer,
     LoginOTPSerializer,
     LoginPasswordSerializer,
     OTPSendSerializer,
@@ -154,11 +155,11 @@ class OTPVerifyView(APIView):
                 request=request,
             )
             return success_response(
-                code="REGISTERED",
-                message="حساب شما ایجاد شد.",
+                code=AuthResponseCode.REGISTERED,
+                message="شماره تأیید شد. اطلاعات حساب را تکمیل کنید.",
                 data={
                     "user": _user_payload(user),
-                    "nextStep": AuthNextStep.SET_PASSWORD_OPTIONAL,
+                    "nextStep": AuthNextStep.COMPLETE_PROFILE,
                 },
             )
 
@@ -168,10 +169,13 @@ class OTPVerifyView(APIView):
                 otp=otp,
                 request=request,
             )
+            payload: dict = {"user": _user_payload(user)}
+            if not user.profile_completed:
+                payload["nextStep"] = AuthNextStep.COMPLETE_PROFILE
             return success_response(
-                code="LOGGED_IN",
+                code=AuthResponseCode.LOGGED_IN,
                 message="ورود موفق.",
-                data={"user": _user_payload(user)},
+                data=payload,
             )
 
         return error_response(
@@ -195,10 +199,13 @@ class LoginOTPView(APIView):
             otp=serializer.validated_data["otp"],
             request=request,
         )
+        payload: dict = {"user": _user_payload(user)}
+        if not user.profile_completed:
+            payload["nextStep"] = AuthNextStep.COMPLETE_PROFILE
         return success_response(
-            code="LOGGED_IN",
+            code=AuthResponseCode.LOGGED_IN,
             message="ورود موفق.",
-            data={"user": _user_payload(user)},
+            data=payload,
         )
 
 
@@ -215,9 +222,40 @@ class LoginPasswordView(APIView):
             password=serializer.validated_data["password"],
             request=request,
         )
+        payload: dict = {"user": _user_payload(user)}
+        if not user.profile_completed:
+            payload["nextStep"] = AuthNextStep.COMPLETE_PROFILE
         return success_response(
-            code="LOGGED_IN",
+            code=AuthResponseCode.LOGGED_IN,
             message="ورود موفق.",
+            data=payload,
+        )
+
+
+class CompleteProfileView(APIView):
+    permission_classes = [IsAuthenticated]
+    throttle_classes = [AuthAuthenticatedThrottle]
+
+    @extend_schema(
+        tags=["auth"],
+        request=CompleteProfileSerializer,
+        summary="Complete registration profile",
+    )
+    def post(self, request: Request):
+        serializer = CompleteProfileSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = RegistrationService().complete_profile(
+            user=request.user,
+            first_name=serializer.validated_data["firstName"],
+            last_name=serializer.validated_data["lastName"],
+            email=serializer.validated_data.get("email"),
+            password=serializer.validated_data["password"],
+            password_confirm=serializer.validated_data["passwordConfirm"],
+            request=request,
+        )
+        return success_response(
+            code=AuthResponseCode.PROFILE_COMPLETED,
+            message="ثبت‌نام با موفقیت تکمیل شد.",
             data={"user": _user_payload(user)},
         )
 

@@ -42,6 +42,32 @@ class SetPasswordSerializer(serializers.Serializer):
     passwordConfirm = serializers.CharField(max_length=128, trim_whitespace=False)
 
 
+class CompleteProfileSerializer(serializers.Serializer):
+    firstName = serializers.CharField(max_length=64, trim_whitespace=True)
+    lastName = serializers.CharField(max_length=64, trim_whitespace=True)
+    email = serializers.EmailField(required=False, allow_blank=True, allow_null=True)
+    password = serializers.CharField(max_length=128, trim_whitespace=False)
+    passwordConfirm = serializers.CharField(max_length=128, trim_whitespace=False)
+
+    def validate_firstName(self, value: str) -> str:
+        value = value.strip()
+        if len(value) < 2:
+            raise serializers.ValidationError("نام باید حداقل ۲ کاراکتر باشد.")
+        return value
+
+    def validate_lastName(self, value: str) -> str:
+        value = value.strip()
+        if len(value) < 2:
+            raise serializers.ValidationError("نام خانوادگی باید حداقل ۲ کاراکتر باشد.")
+        return value
+
+    def validate_email(self, value: str | None) -> str | None:
+        if value is None:
+            return None
+        value = value.strip()
+        return value or None
+
+
 class ChangePasswordSerializer(serializers.Serializer):
     currentPassword = serializers.CharField(max_length=128, trim_whitespace=False)
     newPassword = serializers.CharField(max_length=128, trim_whitespace=False)
@@ -66,7 +92,20 @@ class PhoneChangeConfirmSerializer(serializers.Serializer):
 
 class UserSerializer(serializers.ModelSerializer):
     hasPassword = serializers.BooleanField(source="has_password", read_only=True)
+    firstName = serializers.CharField(source="first_name", read_only=True)
+    lastName = serializers.CharField(source="last_name", read_only=True)
+    fullName = serializers.CharField(source="full_name", read_only=True)
+    profileCompleted = serializers.BooleanField(source="profile_completed", read_only=True)
 
     class Meta:
         model = User
-        fields = ("id", "phone", "hasPassword")
+        fields = (
+            "id",
+            "phone",
+            "firstName",
+            "lastName",
+            "fullName",
+            "email",
+            "hasPassword",
+            "profileCompleted",
+        )

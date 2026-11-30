@@ -27,9 +27,20 @@ def sms_provider() -> ConsoleSMSProvider:
 
 @pytest.fixture
 def user_with_password(db) -> User:
-    return User.objects.create_user(phone="09121234567", password="StrongPass!234")
+    return User.objects.create_user(
+        phone="09121234567",
+        password="StrongPass!234",
+        first_name="Ali",
+        last_name="Test",
+        profile_completed=True,
+    )
 
 
 @pytest.fixture
 def user_without_password(db) -> User:
-    return User.objects.create_user(phone="09129876543")
+    return User.objects.create_user(
+        phone="09129876543",
+        first_name="Sara",
+        last_name="Test",
+        profile_completed=True,
+    )

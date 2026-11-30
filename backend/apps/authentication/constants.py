@@ -12,6 +12,7 @@ class AuthErrorCode(StrEnum):
     INVALID_CREDENTIALS = "INVALID_CREDENTIALS"
     PASSWORD_NOT_SET = "PASSWORD_NOT_SET"
     PASSWORD_ALREADY_SET = "PASSWORD_ALREADY_SET"
+    PROFILE_ALREADY_COMPLETE = "PROFILE_ALREADY_COMPLETE"
     OTP_INVALID = "OTP_INVALID"
     OTP_EXPIRED = "OTP_EXPIRED"
     OTP_MAX_ATTEMPTS = "OTP_MAX_ATTEMPTS"
@@ -25,6 +26,7 @@ class AuthResponseCode(StrEnum):
     OK = "OK"
     OTP_SENT = "OTP_SENT"
     REGISTERED = "REGISTERED"
+    PROFILE_COMPLETED = "PROFILE_COMPLETED"
     LOGGED_IN = "LOGGED_IN"
     LOGGED_OUT = "LOGGED_OUT"
 
@@ -35,4 +37,5 @@ class AuthNextStep(StrEnum):
     REGISTER = "register"
     LOGIN_OTP = "login_otp"
     LOGIN_CHOICE = "login_choice"
+    COMPLETE_PROFILE = "complete_profile"
     SET_PASSWORD_OPTIONAL = "set_password_optional"

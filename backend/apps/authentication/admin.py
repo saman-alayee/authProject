@@ -9,12 +9,22 @@ from apps.authentication.models import AuthAuditLog, OTPChallenge, User
 @admin.register(User)
 class UserAdmin(DjangoUserAdmin):
     ordering = ("-date_joined",)
-    list_display = ("phone", "is_active", "is_staff", "has_password", "date_joined")
-    list_filter = ("is_active", "is_staff", "is_superuser")
-    search_fields = ("phone",)
+    list_display = (
+        "phone",
+        "first_name",
+        "last_name",
+        "profile_completed",
+        "is_active",
+        "is_staff",
+        "has_password",
+        "date_joined",
+    )
+    list_filter = ("profile_completed", "is_active", "is_staff", "is_superuser")
+    search_fields = ("phone", "first_name", "last_name", "email")
     readonly_fields = ("date_joined", "last_login", "password_set_at", "session_version")
     fieldsets = (
         (None, {"fields": ("phone", "password")}),
+        ("Profile", {"fields": ("first_name", "last_name", "email", "profile_completed")}),
         (
             "Permissions",
             {"fields": ("is_active", "is_staff", "is_superuser", "groups", "user_permissions")},
@@ -26,7 +36,16 @@ class UserAdmin(DjangoUserAdmin):
             None,
             {
                 "classes": ("wide",),
-                "fields": ("phone", "password1", "password2", "is_staff", "is_superuser"),
+                "fields": (
+                    "phone",
+                    "password1",
+                    "password2",
+                    "first_name",
+                    "last_name",
+                    "email",
+                    "is_staff",
+                    "is_superuser",
+                ),
             },
         ),
     )

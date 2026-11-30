@@ -5,6 +5,7 @@ from django.urls import path
 from apps.authentication.views import (
     ChangePasswordView,
     CheckPhoneView,
+    CompleteProfileView,
     CSRFView,
     LoginOTPView,
     LoginPasswordView,
@@ -26,6 +27,7 @@ urlpatterns = [
     path("csrf/", CSRFView.as_view(), name="csrf"),
     path("check-phone/", CheckPhoneView.as_view(), name="check-phone"),
     path("register/", RegisterView.as_view(), name="register"),
+    path("register/complete/", CompleteProfileView.as_view(), name="register-complete"),
     path("otp/send/", OTPSendView.as_view(), name="otp-send"),
     path("otp/verify/", OTPVerifyView.as_view(), name="otp-verify"),
     path("login/otp/", LoginOTPView.as_view(), name="login-otp"),

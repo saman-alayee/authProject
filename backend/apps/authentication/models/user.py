@@ -59,6 +59,10 @@ class UserManager(BaseUserManager["User"]):
 class User(AbstractBaseUser, PermissionsMixin):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     phone = models.CharField(max_length=15, unique=True, db_index=True)
+    first_name = models.CharField(max_length=64, blank=True, default="")
+    last_name = models.CharField(max_length=64, blank=True, default="")
+    email = models.EmailField(blank=True, null=True, unique=True)
+    profile_completed = models.BooleanField(default=False)
     is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField(default=False)
     date_joined = models.DateTimeField(default=timezone.now)
@@ -76,7 +80,12 @@ class User(AbstractBaseUser, PermissionsMixin):
         ordering = ("-date_joined",)
 
     def __str__(self) -> str:
-        return self.phone
+        full = self.full_name
+        return f"{full} ({self.phone})" if full else self.phone
+
+    @property
+    def full_name(self) -> str:
+        return f"{self.first_name} {self.last_name}".strip()
 
     @property
     def has_password(self) -> bool:

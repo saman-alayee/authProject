@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Smoke-test register + login OTP against a running auth API."""
+"""Smoke-test register + profile + login against a running auth API."""
 from __future__ import annotations
 
 import json
@@ -62,27 +62,46 @@ def main() -> int:
         {"phone": phone, "purpose": "register", "otp": otp},
     )
     assert verify["success"] is True, verify
-    assert verify["data"]["user"]["phone"] == phone
+    assert verify["data"]["nextStep"] == "complete_profile", verify
+    assert verify["data"]["user"]["profileCompleted"] is False, verify
+
+    client.bootstrap()
+    complete = client.request(
+        "POST",
+        "/api/auth/register/complete/",
+        {
+            "firstName": "تست",
+            "lastName": "کاربر",
+            "email": f"user{phone[-4:]}@example.com",
+            "password": "StrongPass!234",
+            "passwordConfirm": "StrongPass!234",
+        },
+    )
+    assert complete["success"] is True, complete
+    assert complete["data"]["user"]["profileCompleted"] is True, complete
+    assert complete["data"]["user"]["fullName"] == "تست کاربر", complete
 
     me = client.request("GET", "/api/auth/me/")
     assert me["data"]["user"]["phone"] == phone
+    assert me["data"]["user"]["firstName"] == "تست"
 
-    # Session login rotates CSRF — refresh before mutating again.
     client.bootstrap()
     client.request("POST", "/api/auth/logout/", {})
 
-    # login otp for same account (no password)
     client2 = ApiClient(base)
     client2.bootstrap()
     check2 = client2.request("POST", "/api/auth/check-phone/", {"phone": phone})
-    assert check2["data"]["nextStep"] == "login_otp", check2
-    sent = client2.request("POST", "/api/auth/otp/send/", {"phone": phone, "purpose": "login"})
-    otp2 = sent["data"].get("debugOtp")
-    assert otp2, sent
-    login = client2.request("POST", "/api/auth/login/otp/", {"phone": phone, "otp": otp2})
+    assert check2["data"]["nextStep"] == "login_choice", check2
+
+    login = client2.request(
+        "POST",
+        "/api/auth/login/password/",
+        {"phone": phone, "password": "StrongPass!234"},
+    )
     assert login["success"] is True, login
     me2 = client2.request("GET", "/api/auth/me/")
     assert me2["data"]["user"]["phone"] == phone
+    assert me2["data"]["user"]["profileCompleted"] is True
 
     print("SMOKE_OK", phone)
     return 0

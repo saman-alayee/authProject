@@ -5,6 +5,7 @@ export type AuthStep =
   | 'password'
   | 'otp_reset'
   | 'new_password'
+  | 'complete_profile'
 
 export type OtpPurpose = 'register' | 'login' | 'password_reset'
 
@@ -13,12 +14,18 @@ export type AuthNextStep =
   | 'register'
   | 'login_otp'
   | 'login_choice'
+  | 'complete_profile'
   | 'set_password_optional'
 
 export type ApiUser = {
   id: string
   phone: string
+  firstName: string
+  lastName: string
+  fullName: string
+  email: string | null
   hasPassword: boolean
+  profileCompleted: boolean
 }
 
 export type ApiEnvelope<T> = {
@@ -49,4 +56,10 @@ export type AuthErrorData = {
   nextStep?: AuthNextStep | string
   retryAfter?: number
   provider?: string
+}
+
+export type ProfileForm = {
+  firstName: string
+  lastName: string
+  email: string
 }

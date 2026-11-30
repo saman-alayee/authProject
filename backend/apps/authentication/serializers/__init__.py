@@ -1,6 +1,7 @@
 from .auth import (
     ChangePasswordSerializer,
     CheckPhoneSerializer,
+    CompleteProfileSerializer,
     LoginOTPSerializer,
     LoginPasswordSerializer,
     OTPSendSerializer,
@@ -16,6 +17,7 @@ from .auth import (
 __all__ = [
     "ChangePasswordSerializer",
     "CheckPhoneSerializer",
+    "CompleteProfileSerializer",
     "LoginOTPSerializer",
     "LoginPasswordSerializer",
     "OTPSendSerializer",

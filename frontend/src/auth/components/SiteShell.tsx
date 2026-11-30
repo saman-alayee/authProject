@@ -45,7 +45,7 @@ export function SiteShell({ children, authOpen = false, onOpenAuth }: Props) {
             </button>
           )}
 
-          {status === 'authenticated' && user && (
+          {status === 'authenticated' && user && user.profileCompleted && (
             <div className="account-menu" ref={menuRef}>
               <button
                 type="button"
@@ -54,11 +54,15 @@ export function SiteShell({ children, authOpen = false, onOpenAuth }: Props) {
                 onClick={() => setMenuOpen((v) => !v)}
               >
                 <UserIcon />
-                <span>حساب کاربری</span>
+                <span>{user.fullName || 'حساب کاربری'}</span>
                 <ChevronIcon open={menuOpen} />
               </button>
               {menuOpen && (
                 <div className="account-dropdown">
+                  <div className="account-meta">
+                    <strong>{user.fullName || 'کاربر'}</strong>
+                    <span dir="ltr">{user.phone}</span>
+                  </div>
                   <button
                     type="button"
                     className="btn-logout"
@@ -74,6 +78,7 @@ export function SiteShell({ children, authOpen = false, onOpenAuth }: Props) {
               )}
             </div>
           )}
+
         </div>
       </header>
 

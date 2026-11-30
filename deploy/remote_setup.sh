@@ -13,11 +13,21 @@ django.setup()
 from apps.authentication.models import User
 u, created = User.objects.get_or_create(
     phone="09120000000",
-    defaults={"is_staff": True, "is_superuser": True, "is_active": True},
+    defaults={
+        "is_staff": True,
+        "is_superuser": True,
+        "is_active": True,
+        "first_name": "Admin",
+        "last_name": "User",
+        "profile_completed": True,
+    },
 )
 u.is_staff = True
 u.is_superuser = True
 u.is_active = True
+u.first_name = u.first_name or "Admin"
+u.last_name = u.last_name or "User"
+u.profile_completed = True
 u.set_password("AdminPass!234")
 u.password_set_at = timezone.now()
 u.save()
