@@ -222,7 +222,7 @@ export function SettingsModal({ open, onClose }: Props) {
               <PasswordField
                 value={newPassword2}
                 onChange={setNewPassword2}
-                placeholder="تکرار رمز عبور"
+                placeholder={hasPassword ? 'تکرار رمز عبور جدید' : 'تکرار رمز عبور'}
                 autoComplete="new-password"
                 disabled={busy}
               />
