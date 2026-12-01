@@ -207,12 +207,14 @@ class OTPService:
                     ip_address=ip_address,
                     metadata={"purpose": purpose, "reason": "expired"},
                 )
+                self.rate_limiter.clear_resend_cooldown(phone=phone, purpose=purpose)
                 raise AuthServiceError(AuthErrorCode.OTP_EXPIRED, "کد تأیید منقضی شده است.")
 
             if challenge.attempts >= challenge.max_attempts:
                 challenge.is_consumed = True
                 challenge.consumed_at = timezone.now()
                 challenge.save(update_fields=["is_consumed", "consumed_at"])
+                self.rate_limiter.clear_resend_cooldown(phone=phone, purpose=purpose)
                 raise AuthServiceError(
                     AuthErrorCode.OTP_MAX_ATTEMPTS,
                     "تعداد تلاش‌های مجاز برای این کد به پایان رسیده است.",

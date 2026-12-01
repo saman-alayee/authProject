@@ -15,6 +15,7 @@ export type AuthNextStep =
   | 'login_otp'
   | 'login_choice'
   | 'complete_profile'
+  | 'set_new_password'
   | 'set_password_optional'
 
 export type ApiUser = {

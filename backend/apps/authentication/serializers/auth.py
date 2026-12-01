@@ -75,8 +75,6 @@ class ChangePasswordSerializer(serializers.Serializer):
 
 
 class ResetPasswordConfirmSerializer(serializers.Serializer):
-    phone = IranMobileField()
-    otp = serializers.CharField(max_length=12)
     newPassword = serializers.CharField(max_length=128, trim_whitespace=False)
     newPasswordConfirm = serializers.CharField(max_length=128, trim_whitespace=False)
 

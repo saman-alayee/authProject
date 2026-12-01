@@ -129,10 +129,15 @@ export function createAuthApi(config: AuthConfig) {
         method: 'POST',
         body: JSON.stringify({ phone }),
       }),
-    confirmReset: (phone: string, otp: string, newPassword: string, newPasswordConfirm: string) =>
+    verifyResetOtp: (phone: string, otp: string) =>
+      request<{ phone: string; nextStep: string }>('/api/auth/otp/verify/', {
+        method: 'POST',
+        body: JSON.stringify({ phone, purpose: 'password_reset', otp }),
+      }),
+    confirmReset: (newPassword: string, newPasswordConfirm: string) =>
       request<{ user: ApiUser }>('/api/auth/password/reset/confirm/', {
         method: 'POST',
-        body: JSON.stringify({ phone, otp, newPassword, newPasswordConfirm }),
+        body: JSON.stringify({ newPassword, newPasswordConfirm }),
       }),
     me: () => request<{ user: ApiUser }>('/api/auth/me/'),
     logout: async () => {

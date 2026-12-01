@@ -17,6 +17,7 @@ class AuthErrorCode(StrEnum):
     OTP_EXPIRED = "OTP_EXPIRED"
     OTP_MAX_ATTEMPTS = "OTP_MAX_ATTEMPTS"
     OTP_CONSUMED = "OTP_CONSUMED"
+    RESET_SESSION_EXPIRED = "RESET_SESSION_EXPIRED"
     RATE_LIMITED = "RATE_LIMITED"
     SMS_PROVIDER_ERROR = "SMS_PROVIDER_ERROR"
     FORBIDDEN = "FORBIDDEN"
@@ -38,4 +39,5 @@ class AuthNextStep(StrEnum):
     LOGIN_OTP = "login_otp"
     LOGIN_CHOICE = "login_choice"
     COMPLETE_PROFILE = "complete_profile"
+    SET_NEW_PASSWORD = "set_new_password"
     SET_PASSWORD_OPTIONAL = "set_password_optional"

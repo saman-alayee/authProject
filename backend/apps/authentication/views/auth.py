@@ -182,6 +182,21 @@ class OTPVerifyView(APIView):
                 data=_login_success_data(user),
             )
 
+        if purpose == OTPPurpose.PASSWORD_RESET:
+            verified_phone = PasswordService().verify_reset_otp(
+                raw_phone=phone,
+                otp=otp,
+                request=request,
+            )
+            return success_response(
+                code="OTP_VERIFIED",
+                message="شماره موبایل تأیید شد. رمز جدید را تعیین کنید.",
+                data={
+                    "phone": verified_phone,
+                    "nextStep": AuthNextStep.SET_NEW_PASSWORD,
+                },
+            )
+
         return error_response(
             code="VALIDATION_ERROR",
             message="برای این عملیات از مسیر مخصوص همان فرایند استفاده کنید.",
@@ -333,8 +348,6 @@ class ResetPasswordConfirmView(APIView):
         serializer = ResetPasswordConfirmSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         user = PasswordService().confirm_reset(
-            raw_phone=serializer.validated_data["phone"],
-            otp=serializer.validated_data["otp"],
             new_password=serializer.validated_data["newPassword"],
             new_password_confirm=serializer.validated_data["newPasswordConfirm"],
             request=request,

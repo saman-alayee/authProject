@@ -27,6 +27,9 @@ class OTPRateLimiter:
         if ip_address:
             self._incr_hourly(self._ip_hour_key(ip_address))
 
+    def clear_resend_cooldown(self, *, phone: str, purpose: str) -> None:
+        cache.delete(self._cooldown_key(phone, purpose))
+
     def _enforce_resend_cooldown(self, phone: str, purpose: str) -> None:
         key = self._cooldown_key(phone, purpose)
         ttl = cache.ttl(key) if hasattr(cache, "ttl") else None

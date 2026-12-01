@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { mapCheckPhoneNextStep, otpStepForPurpose } from '../flow/nextStep'
+import { AuthApiError } from '../services/api'
 import type { ApiUser, AuthStep, OtpPurpose, OtpSendData, ProfileForm } from '../types'
 import { passwordRulesSatisfied } from '../utils/passwordRules'
 import { isValidIranMobile, normalizePhoneInput } from '../validators/phone'
@@ -16,7 +17,7 @@ function isEmailLike(value: string): boolean {
 
 export function useAuthFlow(open: boolean) {
   const { api, setUser, user, status, logout, config } = useAuth()
-  const { loading, error, info, setError, setInfo, run } = useAsyncAction()
+  const { loading, error, errorCode, info, setError, setInfo, run } = useAsyncAction()
 
   const [step, setStep] = useState<AuthStep>('phone')
   const [phone, setPhone] = useState('')
@@ -135,15 +136,28 @@ export function useAuthFlow(open: boolean) {
         applyAuthenticatedUser(res.data.user, res.data.nextStep)
         return
       }
-      // password_reset: OTP is confirmed later with new password
-      setOtp(code)
+      // password_reset: verify OTP now; only then open new-password step.
+      await api.verifyResetOtp(phoneNumber, code)
+      setOtp('')
+      setDebugOtp(null)
       setPassword('')
       setPassword2('')
+      setInfo(null)
+      setError(null)
       setStep('new_password')
-    } finally {
-      if (activePurpose === 'password_reset') {
-        verifyLockRef.current = false
+      verifyLockRef.current = false
+    } catch (err) {
+      verifyLockRef.current = false
+      // On OTP page only: expired/consumed code → allow immediate resend.
+      if (
+        activePurpose === 'password_reset' &&
+        err instanceof AuthApiError &&
+        (err.code === 'OTP_EXPIRED' || err.code === 'OTP_CONSUMED' || err.code === 'OTP_MAX_ATTEMPTS')
+      ) {
+        countdown.restart(0)
+        setDebugOtp(null)
       }
+      throw err
     }
   }
 
@@ -249,6 +263,17 @@ export function useAuthFlow(open: boolean) {
     })
   }
 
+  function abortResetToLogin(message = 'تغییر رمز عبور و ورود انجام نشد') {
+    verifyLockRef.current = false
+    setPassword('')
+    setPassword2('')
+    setOtp('')
+    setDebugOtp(null)
+    setInfo(null)
+    setError(message)
+    setStep('phone')
+  }
+
   function confirmReset() {
     if (!passwordRulesSatisfied(password)) {
       setError('رمز عبور شرایط لازم را ندارد.')
@@ -259,8 +284,16 @@ export function useAuthFlow(open: boolean) {
       return
     }
     void run(async () => {
-      const res = await api.confirmReset(phoneRef.current || phone, otp, password, password2)
-      applyAuthenticatedUser(res.data.user)
+      try {
+        const res = await api.confirmReset(password, password2)
+        applyAuthenticatedUser(res.data.user)
+      } catch (err) {
+        if (err instanceof AuthApiError && err.code === 'RESET_SESSION_EXPIRED') {
+          abortResetToLogin(err.message || 'تغییر رمز عبور و ورود انجام نشد')
+          return
+        }
+        throw err
+      }
     })
   }
 
@@ -331,6 +364,7 @@ export function useAuthFlow(open: boolean) {
     hasPassword,
     loading,
     error,
+    errorCode,
     info,
     debugOtp,
     countdown,

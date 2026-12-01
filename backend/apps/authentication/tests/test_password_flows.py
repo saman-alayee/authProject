@@ -104,11 +104,22 @@ def test_password_reset_flow(monkeypatch, user_with_password) -> None:
     assert start.json()["code"] == "OTP_SENT"
     code = provider.last_tokens["code"]
 
+    verify = client.post(
+        "/api/auth/otp/verify/",
+        {
+            "phone": user_with_password.phone,
+            "purpose": "password_reset",
+            "otp": code,
+        },
+        format="json",
+    )
+    assert verify.status_code == 200
+    assert verify.json()["data"]["nextStep"] == "set_new_password"
+
+    refresh_csrf(client)
     confirm = client.post(
         "/api/auth/password/reset/confirm/",
         {
-            "phone": user_with_password.phone,
-            "otp": code,
             "newPassword": "ResetPass!555",
             "newPasswordConfirm": "ResetPass!555",
         },
@@ -121,6 +132,23 @@ def test_password_reset_flow(monkeypatch, user_with_password) -> None:
 
     me = client.get("/api/auth/me/")
     assert me.status_code == 200
+
+
+@pytest.mark.django_db
+def test_password_reset_confirm_requires_verified_session(user_with_password) -> None:
+    client = csrf_client()
+    response = client.post(
+        "/api/auth/password/reset/confirm/",
+        {
+            "newPassword": "ResetPass!555",
+            "newPasswordConfirm": "ResetPass!555",
+        },
+        format="json",
+    )
+    assert response.status_code == 401
+    body = response.json()
+    assert body["code"] == "RESET_SESSION_EXPIRED"
+    assert body["message"] == "تغییر رمز عبور و ورود انجام نشد"
 
 
 @pytest.mark.django_db
