@@ -48,6 +48,7 @@ class LoginService(OTPBackedService):
 
     def login_with_otp(self, *, raw_phone: str, otp: str, request: HttpRequest) -> User:
         phone = PhoneService.normalize(raw_phone)
+        SessionService.ensure_can_authenticate(request, phone)
         user = get_user_by_phone(phone)
         if user is None:
             raise AuthServiceError(
@@ -55,7 +56,6 @@ class LoginService(OTPBackedService):
                 "حسابی با این شماره یافت نشد.",
                 http_status=status.HTTP_404_NOT_FOUND,
             )
-        SessionService.ensure_can_authenticate(request, phone)
         self.otp_service.verify(
             phone=phone,
             purpose=OTPPurpose.LOGIN,
@@ -81,6 +81,7 @@ class LoginService(OTPBackedService):
     ) -> User:
         phone = PhoneService.normalize(raw_phone)
         password = to_english_digits(password)
+        SessionService.ensure_can_authenticate(request, phone)
         user = get_user_by_phone(phone)
         if user is None:
             raise AuthServiceError(
@@ -108,7 +109,6 @@ class LoginService(OTPBackedService):
                 "شماره موبایل یا رمز عبور نادرست است.",
             )
 
-        SessionService.ensure_can_authenticate(request, phone)
         SessionService.create_session(request, authenticated)
         record_audit(
             event_type="login_password",
