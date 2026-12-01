@@ -881,7 +881,8 @@ input {
   position: fixed;
   top: 22px;
   left: 50%;
-  z-index: 80;
+  /* Must sit above .site-header (z-index 20); portal to body avoids site-main stacking. */
+  z-index: 200;
   transform: translateX(-50%);
   width: min(420px, calc(100vw - 28px));
   pointer-events: none;

@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { createPortal } from 'react-dom'
 
 export type ToastTone = 'success' | 'info' | 'error'
 
@@ -27,7 +28,7 @@ export function Toast({ toast, onClose, durationMs = 20_000 }: Props) {
 
   const tone = toast.tone ?? 'success'
 
-  return (
+  return createPortal(
     <div className="toast-viewport" aria-live="polite">
       <div className={`toast toast-${tone}`} role="status">
         {tone === 'success' && <SuccessIcon />}
@@ -45,7 +46,8 @@ export function Toast({ toast, onClose, durationMs = 20_000 }: Props) {
           ×
         </button>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 
