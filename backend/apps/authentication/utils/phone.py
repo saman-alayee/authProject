@@ -7,10 +7,16 @@ import phonenumbers
 from phonenumbers import NumberParseException
 
 _IRAN_MOBILE_RE = re.compile(r"^09\d{9}$")
+_PERSIAN_DIGITS = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
 
 
 class InvalidPhoneError(ValueError):
     """Raised when a phone number cannot be normalized."""
+
+
+def to_english_digits(value: str) -> str:
+    """Convert Persian / Arabic-Indic digits to ASCII 0-9."""
+    return value.translate(_PERSIAN_DIGITS)
 
 
 def normalize_iran_mobile(raw: str) -> str:
@@ -18,7 +24,7 @@ def normalize_iran_mobile(raw: str) -> str:
     if raw is None:
         raise InvalidPhoneError("شماره موبایل الزامی است.")
 
-    text = str(raw).strip()
+    text = to_english_digits(str(raw).strip())
     if not text:
         raise InvalidPhoneError("شماره موبایل الزامی است.")
 

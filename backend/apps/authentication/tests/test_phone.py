@@ -15,6 +15,8 @@ from apps.authentication.services.phone import PhoneService
         ("+989121234567", "09121234567"),
         ("00989121234567", "09121234567"),
         ("0912 123 4567", "09121234567"),
+        ("۰۹۱۲۱۲۳۴۵۶۷", "09121234567"),
+        ("٠٩١٢١٢٣٤٥٦٧", "09121234567"),
     ],
 )
 def test_normalize_iran_mobile(raw: str, expected: str) -> None:

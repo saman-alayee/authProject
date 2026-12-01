@@ -12,6 +12,7 @@ from apps.authentication.services.otp import OTPSendResult
 from apps.authentication.services.phone import PhoneService
 from apps.authentication.services.session import SessionService
 from apps.authentication.utils.exceptions import AuthServiceError
+from apps.authentication.utils.phone import to_english_digits
 from apps.authentication.utils.request import get_client_ip
 
 
@@ -71,6 +72,7 @@ class LoginService(OTPBackedService):
         request: HttpRequest,
     ) -> User:
         phone = PhoneService.normalize(raw_phone)
+        password = to_english_digits(password)
         user = get_user_by_phone(phone)
         if user is None:
             raise AuthServiceError(

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import type { AuthFlowController } from '../../hooks/useAuthFlow'
+import { normalizePhoneInput } from '../../validators/phone'
 import { BrandLogo } from '../BrandLogo'
 import { Alert } from '../ui/Alert'
 
@@ -42,7 +43,7 @@ export function PhoneStep({ flow }: Props) {
           autoComplete="tel"
           placeholder="شماره موبایل"
           value={flow.phone}
-          onChange={(e) => flow.setPhone(e.target.value.replace(/[^\d+]/g, ''))}
+          onChange={(e) => flow.setPhone(normalizePhoneInput(e.target.value))}
           disabled={flow.loading}
           dir="ltr"
         />

@@ -1,4 +1,5 @@
 ﻿import { useState } from 'react'
+import { toEnglishDigits } from '../../utils/digits'
 
 type Props = {
   value: string
@@ -25,7 +26,7 @@ export function PasswordField({
         className="auth-input"
         type={visible ? 'text' : 'password'}
         value={value}
-        onChange={(e) => onChange(e.target.value)}
+        onChange={(e) => onChange(toEnglishDigits(e.target.value))}
         placeholder={placeholder}
         autoComplete={autoComplete}
         disabled={disabled}

@@ -20,6 +20,7 @@ from apps.authentication.services.otp import OTPSendResult, OTPService
 from apps.authentication.services.phone import PhoneService
 from apps.authentication.services.session import SessionService
 from apps.authentication.utils.exceptions import AuthServiceError
+from apps.authentication.utils.phone import to_english_digits
 from apps.authentication.utils.request import get_client_ip
 
 PASSWORD_RESET_SESSION_KEY = "password_reset_verified"
@@ -44,7 +45,7 @@ class PasswordService(OTPBackedService):
                 "PASSWORD_ALREADY_SET",
                 "رمز عبور قبلاً تعیین شده است. از تغییر رمز استفاده کنید.",
             )
-        self._validate_pair(password, password_confirm, user=user)
+        password = self._validate_pair(password, password_confirm, user=user)
         user.set_password(password)
         user.password_set_at = timezone.now()
         user.save(update_fields=["password", "password_set_at"])
@@ -68,13 +69,14 @@ class PasswordService(OTPBackedService):
         new_password_confirm: str,
         request: HttpRequest,
     ) -> User:
+        current_password = to_english_digits(current_password)
         if not user.check_password(current_password):
             raise AuthServiceError(
                 "INVALID_CREDENTIALS",
                 "رمز عبور فعلی نادرست است.",
                 errors={"currentPassword": ["رمز عبور فعلی نادرست است."]},
             )
-        self._validate_pair(new_password, new_password_confirm, user=user)
+        new_password = self._validate_pair(new_password, new_password_confirm, user=user)
         user.set_password(new_password)
         user.password_set_at = timezone.now()
         user.save(update_fields=["password", "password_set_at"])
@@ -162,7 +164,7 @@ class PasswordService(OTPBackedService):
                 "حسابی با این شماره یافت نشد.",
                 http_status=status.HTTP_404_NOT_FOUND,
             )
-        self._validate_pair(new_password, new_password_confirm, user=user)
+        new_password = self._validate_pair(new_password, new_password_confirm, user=user)
         user.set_password(new_password)
         user.password_set_at = timezone.now()
         user.save(update_fields=["password", "password_set_at"])
@@ -209,8 +211,10 @@ class PasswordService(OTPBackedService):
             del request.session[PASSWORD_RESET_SESSION_KEY]
             request.session.modified = True
 
-    @staticmethod
-    def _validate_pair(password: str, password_confirm: str, *, user: User) -> None:
+    @classmethod
+    def _validate_pair(cls, password: str, password_confirm: str, *, user: User) -> str:
+        password = to_english_digits(password)
+        password_confirm = to_english_digits(password_confirm)
         if password != password_confirm:
             raise AuthServiceError(
                 "VALIDATION_ERROR",
@@ -225,3 +229,4 @@ class PasswordService(OTPBackedService):
                 "رمز عبور انتخاب‌شده قابل قبول نیست.",
                 errors={"password": list(exc.messages)},
             ) from exc
+        return password

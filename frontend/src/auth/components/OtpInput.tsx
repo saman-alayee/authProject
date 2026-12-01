@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ClipboardEvent, type KeyboardEvent } from 'react'
+import { normalizeAsciiDigits } from '../utils/digits'
 
 type Props = {
   length?: number
@@ -49,7 +50,7 @@ export function OtpInput({
   }
 
   function handleChange(index: number, raw: string) {
-    const digit = raw.replace(/\D/g, '').slice(-1)
+    const digit = normalizeAsciiDigits(raw).slice(-1)
     if (!digit) {
       updateAt(index, '')
       return
@@ -74,7 +75,7 @@ export function OtpInput({
 
   function handlePaste(e: ClipboardEvent<HTMLInputElement>) {
     e.preventDefault()
-    const pasted = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, length)
+    const pasted = normalizeAsciiDigits(e.clipboardData.getData('text')).slice(0, length)
     if (!pasted) return
     lastTypedRef.current = true
     onChange(pasted)

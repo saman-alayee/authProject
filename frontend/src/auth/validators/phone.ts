@@ -1,9 +1,11 @@
+import { normalizeAsciiDigits, toEnglishDigits } from '../utils/digits'
+
 export function normalizePhoneInput(value: string): string {
-  return value.replace(/[^\d+]/g, '')
+  return normalizeAsciiDigits(value, '+')
 }
 
 export function isValidIranMobile(value: string): boolean {
-  const digits = value.replace(/\D/g, '')
+  const digits = toEnglishDigits(value).replace(/\D/g, '')
   if (/^09\d{9}$/.test(digits)) return true
   if (/^9\d{9}$/.test(digits)) return true
   if (/^989\d{9}$/.test(digits)) return true
@@ -11,7 +13,7 @@ export function isValidIranMobile(value: string): boolean {
 }
 
 export function toDisplayPhone(value: string): string {
-  const digits = value.replace(/\D/g, '')
+  const digits = toEnglishDigits(value).replace(/\D/g, '')
   if (digits.length === 11 && digits.startsWith('09')) {
     // Use narrow no-break spaces so digit groups stay one LTR run in RTL UIs.
     return `${digits.slice(0, 4)}\u202F${digits.slice(4, 7)}\u202F${digits.slice(7)}`
