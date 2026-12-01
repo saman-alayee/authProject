@@ -14,12 +14,14 @@ type Props = {
   durationMs?: number
 }
 
-export function Toast({ toast, onClose, durationMs = 3200 }: Props) {
+export function Toast({ toast, onClose, durationMs = 20_000 }: Props) {
   useEffect(() => {
     if (!toast) return
-    const timer = window.setTimeout(onClose, durationMs)
+    const timer = window.setTimeout(() => {
+      onClose()
+    }, durationMs)
     return () => window.clearTimeout(timer)
-  }, [toast, onClose, durationMs])
+  }, [toast?.id, durationMs, onClose])
 
   if (!toast) return null
 
@@ -30,7 +32,16 @@ export function Toast({ toast, onClose, durationMs = 3200 }: Props) {
       <div className={`toast toast-${tone}`} role="status">
         {tone === 'success' && <SuccessIcon />}
         <p>{toast.message}</p>
-        <button type="button" className="toast-close" aria-label="بستن" onClick={onClose}>
+        <button
+          type="button"
+          className="toast-close"
+          aria-label="بستن"
+          onClick={(e) => {
+            e.preventDefault()
+            e.stopPropagation()
+            onClose()
+          }}
+        >
           ×
         </button>
       </div>

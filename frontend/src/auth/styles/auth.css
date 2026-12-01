@@ -881,7 +881,7 @@ input {
   position: fixed;
   top: 22px;
   left: 50%;
-  z-index: 60;
+  z-index: 80;
   transform: translateX(-50%);
   width: min(420px, calc(100vw - 28px));
   pointer-events: none;
@@ -927,6 +927,8 @@ input {
 }
 
 .toast-close {
+  position: relative;
+  z-index: 1;
   flex: 0 0 auto;
   width: 28px;
   height: 28px;
@@ -935,6 +937,7 @@ input {
   background: rgba(255, 255, 255, 0.06);
   color: rgba(255, 255, 255, 0.75);
   cursor: pointer;
+  pointer-events: auto;
   font-size: 1.1rem;
   line-height: 1;
 }

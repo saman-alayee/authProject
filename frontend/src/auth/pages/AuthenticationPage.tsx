@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react'
-import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { AuthPanel } from '../components/AuthPanel'
 import { SiteShell } from '../components/SiteShell'
 import { isAuthStep } from '../flow/steps'
@@ -13,6 +13,7 @@ export function AuthenticationPage() {
   const { status, user } = useAuth()
   const applyingHistoryRef = useRef(false)
   const bootstrappedRef = useRef(false)
+  const redirectedRef = useRef(false)
 
   const pushStep = useCallback(
     (step: AuthStep) => {
@@ -42,7 +43,8 @@ export function AuthenticationPage() {
   }, [searchParams, status]) // eslint-disable-line react-hooks/exhaustive-deps -- sync URL → step only
 
   useEffect(() => {
-    if (status !== 'authenticated' || !user) return
+    if (status !== 'authenticated' || !user || redirectedRef.current) return
+    redirectedRef.current = true
     const name = user.fullName?.trim()
     navigate('/', {
       replace: true,
@@ -58,7 +60,7 @@ export function AuthenticationPage() {
     navigate('/', { replace: true })
   }
 
-  if (status === 'loading') {
+  if (status === 'loading' || status === 'authenticated') {
     return (
       <SiteShell authOpen onOpenAuth={() => undefined} onOpenSettings={() => undefined}>
         <div className="auth-page">
@@ -66,10 +68,6 @@ export function AuthenticationPage() {
         </div>
       </SiteShell>
     )
-  }
-
-  if (status === 'authenticated') {
-    return <Navigate to="/" replace />
   }
 
   return (
