@@ -318,6 +318,10 @@ input {
     color 0.15s ease;
 }
 
+.account-action + .account-action {
+  margin-top: 8px;
+}
+
 .account-action:hover {
   background: rgba(112, 197, 245, 0.1);
   border-color: rgba(112, 197, 245, 0.32);
