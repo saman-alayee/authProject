@@ -6,6 +6,7 @@ type Props = {
   children?: ReactNode
   authOpen?: boolean
   authPanel?: ReactNode
+  variant?: 'home' | 'settings'
   onOpenAuth: () => void
   onOpenSettings: () => void
 }
@@ -14,6 +15,7 @@ export function SiteShell({
   children,
   authOpen = false,
   authPanel,
+  variant = 'home',
   onOpenAuth,
   onOpenSettings,
 }: Props) {
@@ -21,6 +23,7 @@ export function SiteShell({
   const [menuOpen, setMenuOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
   const authSlotRef = useRef<HTMLDivElement>(null)
+  const isSettings = variant === 'settings'
 
   useEffect(() => {
     if (!menuOpen) return
@@ -48,8 +51,8 @@ export function SiteShell({
 
   return (
     <div
-      className={`site-shell${authOpen ? ' auth-open' : ''}`}
-      style={{ backgroundImage: `url(${heroUrl})` }}
+      className={`site-shell${authOpen ? ' auth-open' : ''}${isSettings ? ' settings-mode' : ''}`}
+      style={isSettings ? undefined : { backgroundImage: `url(${heroUrl})` }}
     >
       <header className="site-header glass">
         <div className="site-header-inner">

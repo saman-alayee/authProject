@@ -869,14 +869,37 @@ input {
   border: 1px solid rgba(72, 199, 142, 0.35);
 }
 
+.site-shell.settings-mode {
+  background-image: none !important;
+  background-color: #060d1b;
+}
+
+.site-shell.settings-mode::before {
+  display: none;
+}
+
+.settings-page {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  padding: 28px 16px 40px;
+  min-height: calc(100vh - 96px);
+  min-height: calc(100dvh - 96px);
+}
+
 .settings-card {
   width: min(460px, calc(100vw - 28px));
-  max-height: min(92vh, 900px);
-  overflow: auto;
+  max-height: none;
+  overflow: visible;
+}
+
+.settings-card--page {
+  margin: 0 auto;
 }
 
 .settings-body {
-  padding-bottom: 18px;
+  padding: 28px 28px 22px;
 }
 
 .settings-section {
