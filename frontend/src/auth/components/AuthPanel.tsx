@@ -1,4 +1,4 @@
-import { useEffect, type ComponentType } from 'react'
+import { type ComponentType } from 'react'
 import type { AuthFlowController } from '../hooks/useAuthFlow'
 import type { AuthStep } from '../types'
 import { NewPasswordStep } from './steps/NewPasswordStep'
@@ -8,9 +8,8 @@ import { PhoneStep } from './steps/PhoneStep'
 import { LoadingOverlay } from './ui/LoadingSpinner'
 
 type Props = {
-  open: boolean
-  onClose: () => void
   flow: AuthFlowController
+  onExit: () => void
 }
 
 type StepComponent = ComponentType<{ flow: AuthFlowController }>
@@ -24,25 +23,20 @@ const STEP_REGISTRY: Record<AuthStep, StepComponent> = {
   new_password: NewPasswordStep,
 }
 
-export function AuthModal({ open, onClose, flow }: Props) {
-  useEffect(() => {
-    if (!open) return
-    function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') onClose()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [open, onClose])
-
-  if (!open) return null
-
+export function AuthPanel({ flow, onExit }: Props) {
   const Step = STEP_REGISTRY[flow.step]
 
   return (
-    <div className="auth-overlay" role="dialog" aria-modal="true">
-      <button type="button" className="auth-backdrop" aria-label="بستن" onClick={onClose} />
+    <div className="auth-page" role="main">
+      {/* Decorative dim layer — not clickable, so accidental clicks cannot dismiss the form */}
+      <div className="auth-page-bg" aria-hidden="true" />
       <div className={`auth-card${flow.loading ? ' is-loading' : ''}`}>
         <Step flow={flow} />
+        <div className="auth-exit-row">
+          <button type="button" className="link-btn auth-exit-link" onClick={onExit} disabled={flow.loading}>
+            انصراف و بازگشت به صفحه اصلی
+          </button>
+        </div>
         {flow.loading && <LoadingOverlay label="لطفاً صبر کنید..." />}
       </div>
     </div>

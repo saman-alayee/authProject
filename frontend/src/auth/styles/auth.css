@@ -326,6 +326,43 @@ input {
   background: #060d1b;
 }
 
+.auth-page {
+  position: relative;
+  z-index: 1;
+  min-height: calc(100vh - 88px);
+  min-height: calc(100dvh - 88px);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+
+.auth-page-bg {
+  position: absolute;
+  inset: 0;
+  background: #060d1b;
+  pointer-events: none;
+}
+
+.auth-exit-row {
+  padding: 0 28px 22px;
+  text-align: center;
+}
+
+.auth-exit-link {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: rgba(148, 178, 208, 0.55);
+}
+
+.auth-exit-link:hover:not(:disabled) {
+  color: rgba(176, 200, 224, 0.82);
+}
+
+.auth-exit-link:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .auth-backdrop {
   position: absolute;
   inset: 0;

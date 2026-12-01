@@ -1,0 +1,80 @@
+import { useCallback, useEffect, useRef } from 'react'
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
+import { AuthPanel } from '../components/AuthPanel'
+import { SiteShell } from '../components/SiteShell'
+import { isAuthStep } from '../flow/steps'
+import { useAuth } from '../context/AuthContext'
+import { useAuthFlow } from '../hooks/useAuthFlow'
+import type { AuthStep } from '../types'
+
+export function AuthenticationPage() {
+  const navigate = useNavigate()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const { status, user } = useAuth()
+  const applyingHistoryRef = useRef(false)
+  const bootstrappedRef = useRef(false)
+
+  const pushStep = useCallback(
+    (step: AuthStep) => {
+      if (applyingHistoryRef.current) return
+      const current = searchParams.get('step')
+      if (current === step) return
+      setSearchParams({ step }, { replace: step === 'phone' && !bootstrappedRef.current })
+      bootstrappedRef.current = true
+    },
+    [searchParams, setSearchParams],
+  )
+
+  const flow = useAuthFlow({
+    active: status === 'anonymous',
+    onStepChange: pushStep,
+  })
+
+  // Browser back/forward → restore matching step.
+  useEffect(() => {
+    if (status !== 'anonymous') return
+    const raw = searchParams.get('step')
+    const next = isAuthStep(raw) ? raw : 'phone'
+    if (next === flow.step) return
+    applyingHistoryRef.current = true
+    flow.restoreStep(next)
+    applyingHistoryRef.current = false
+  }, [searchParams, status]) // eslint-disable-line react-hooks/exhaustive-deps -- sync URL → step only
+
+  useEffect(() => {
+    if (status !== 'authenticated' || !user) return
+    const name = user.fullName?.trim()
+    navigate('/', {
+      replace: true,
+      state: {
+        authToast: name
+          ? `${name} عزیز، ورود شما موفق بود.`
+          : 'ورود / ثبت‌نام با موفقیت انجام شد.',
+      },
+    })
+  }, [status, user, navigate])
+
+  function exitToHome() {
+    navigate('/', { replace: true })
+  }
+
+  if (status === 'loading') {
+    return (
+      <SiteShell authOpen onOpenAuth={() => undefined} onOpenSettings={() => undefined}>
+        <div className="auth-page">
+          <div className="auth-page-bg" aria-hidden="true" />
+        </div>
+      </SiteShell>
+    )
+  }
+
+  if (status === 'authenticated') {
+    return <Navigate to="/" replace />
+  }
+
+  return (
+    <SiteShell authOpen onOpenAuth={() => undefined} onOpenSettings={() => undefined}>
+      <AuthPanel flow={flow} onExit={exitToHome} />
+    </SiteShell>
+  )
+}

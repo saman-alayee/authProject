@@ -1,5 +1,6 @@
 export { AuthProvider, useAuth } from './context/AuthContext'
-export { AuthFlow } from './pages/AuthFlow'
+export { HomePage } from './pages/HomePage'
+export { AuthenticationPage } from './pages/AuthenticationPage'
 export { createAuthConfig } from './config'
 export { createAuthApi, AuthApiError } from './services/api'
 export { OtpInput } from './components/OtpInput'

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { mapCheckPhoneNextStep, otpStepForPurpose } from '../flow/nextStep'
+import { isAuthStep } from '../flow/steps'
 import { AuthApiError } from '../services/api'
 import type { ApiUser, AuthStep, OtpPurpose, OtpSendData } from '../types'
 import { passwordRulesSatisfied } from '../utils/passwordRules'
@@ -8,11 +9,17 @@ import { isValidIranMobile, normalizePhoneInput } from '../validators/phone'
 import { useAsyncAction } from './useAsyncAction'
 import { useCountdown } from './useCountdown'
 
-export function useAuthFlow(open: boolean) {
+type Options = {
+  active: boolean
+  /** Called whenever the UI step changes (for browser history sync). */
+  onStepChange?: (step: AuthStep) => void
+}
+
+export function useAuthFlow({ active, onStepChange }: Options) {
   const { api, setUser, user, status, logout, config } = useAuth()
   const { loading, error, errorCode, info, setError, setInfo, run } = useAsyncAction()
 
-  const [step, setStep] = useState<AuthStep>('phone')
+  const [step, setStepState] = useState<AuthStep>('phone')
   const [phone, setPhone] = useState('')
   const [otp, setOtp] = useState('')
   const [password, setPassword] = useState('')
@@ -28,7 +35,15 @@ export function useAuthFlow(open: boolean) {
   const purposeRef = useRef<OtpPurpose>('login')
   const phoneRef = useRef('')
   const verifyLockRef = useRef(false)
-  const wasOpenRef = useRef(false)
+  const wasActiveRef = useRef(false)
+  const resetVerifiedRef = useRef(false)
+  const onStepChangeRef = useRef(onStepChange)
+  onStepChangeRef.current = onStepChange
+
+  function setStep(next: AuthStep) {
+    setStepState(next)
+    onStepChangeRef.current?.(next)
+  }
 
   useEffect(() => {
     purposeRef.current = purpose
@@ -39,12 +54,15 @@ export function useAuthFlow(open: boolean) {
   }, [phone])
 
   useEffect(() => {
-    const justOpened = open && !wasOpenRef.current
-    wasOpenRef.current = open
-    if (!open || !justOpened) return
+    const justOpened = active && !wasActiveRef.current
+    wasActiveRef.current = active
+    if (!active) return
+    if (!justOpened) return
 
     verifyLockRef.current = false
-    setStep('phone')
+    resetVerifiedRef.current = false
+    setStepState('phone')
+    onStepChangeRef.current?.('phone')
     setOtp('')
     setPassword('')
     setPassword2('')
@@ -52,7 +70,7 @@ export function useAuthFlow(open: boolean) {
     setInfo(null)
     setDebugOtp(null)
     setEditFrom(null)
-  }, [open, setError, setInfo])
+  }, [active, setError, setInfo])
 
   function applyOtpSendData(data: Pick<OtpSendData, 'resendAvailableIn' | 'debugOtp'>) {
     setResendIn(data.resendAvailableIn)
@@ -66,6 +84,60 @@ export function useAuthFlow(open: boolean) {
 
   function applyAuthenticatedUser(nextUser: ApiUser) {
     setUser(nextUser)
+  }
+
+  function resetTransientFields() {
+    setOtp('')
+    setPassword('')
+    setPassword2('')
+    setDebugOtp(null)
+    setError(null)
+    setInfo(null)
+  }
+
+  /** Restore a step from browser history (back/forward). */
+  function restoreStep(raw: string | null | undefined) {
+    if (!isAuthStep(raw)) {
+      setStepState('phone')
+      return
+    }
+
+    if (raw !== 'phone' && !phoneRef.current) {
+      resetVerifiedRef.current = false
+      setStepState('phone')
+      onStepChangeRef.current?.('phone')
+      return
+    }
+
+    if (raw === 'new_password' && !resetVerifiedRef.current) {
+      resetTransientFields()
+      setError('نشست بازیابی رمز منقضی شده است. دوباره تلاش کنید.')
+      const fallback: AuthStep = hasPassword ? 'password' : 'phone'
+      setStepState(fallback)
+      onStepChangeRef.current?.(fallback)
+      return
+    }
+
+    if (raw === 'otp_reset' && purposeRef.current !== 'password_reset') {
+      purposeRef.current = 'password_reset'
+      setPurpose('password_reset')
+    }
+    if (raw === 'otp_login' && purposeRef.current === 'password_reset') {
+      purposeRef.current = 'login'
+      setPurpose('login')
+    }
+    if (raw === 'otp_register') {
+      purposeRef.current = 'register'
+      setPurpose('register')
+    }
+
+    if (raw !== 'new_password') {
+      resetVerifiedRef.current = raw === 'otp_reset' ? resetVerifiedRef.current : false
+    }
+
+    resetTransientFields()
+    verifyLockRef.current = false
+    setStepState(raw)
   }
 
   async function verifyOtpCode(
@@ -93,8 +165,8 @@ export function useAuthFlow(open: boolean) {
         applyAuthenticatedUser(res.data.user)
         return
       }
-      // password_reset: verify OTP now; only then open new-password step.
       await api.verifyResetOtp(phoneNumber, code)
+      resetVerifiedRef.current = true
       setOtp('')
       setDebugOtp(null)
       setPassword('')
@@ -105,7 +177,6 @@ export function useAuthFlow(open: boolean) {
       verifyLockRef.current = false
     } catch (err) {
       verifyLockRef.current = false
-      // On OTP page only: expired/consumed code → allow immediate resend.
       if (
         activePurpose === 'password_reset' &&
         err instanceof AuthApiError &&
@@ -124,6 +195,10 @@ export function useAuthFlow(open: boolean) {
     options?: { announceResend?: boolean },
   ) {
     verifyLockRef.current = false
+    if (nextPurpose === 'password_reset') {
+      resetVerifiedRef.current = false
+    }
+
     let data: OtpSendData
     if (nextPurpose === 'register') {
       data = (await api.register(phoneNumber)).data
@@ -141,7 +216,6 @@ export function useAuthFlow(open: boolean) {
     applyOtpSendData(data)
 
     if (data.debugOtp) {
-      // Hybrid/test: keep OTP visible on screen for confirmation.
       return
     }
 
@@ -151,6 +225,7 @@ export function useAuthFlow(open: boolean) {
 
   function goEditNumber() {
     verifyLockRef.current = false
+    resetVerifiedRef.current = false
     setEditFrom(step)
     setOtp('')
     setPassword('')
@@ -222,6 +297,7 @@ export function useAuthFlow(open: boolean) {
 
   function abortResetToLogin(message = 'تغییر رمز عبور و ورود انجام نشد') {
     verifyLockRef.current = false
+    resetVerifiedRef.current = false
     setPassword('')
     setPassword2('')
     setOtp('')
@@ -267,6 +343,7 @@ export function useAuthFlow(open: boolean) {
     logout,
     step,
     setStep,
+    restoreStep,
     phone,
     setPhone,
     otp,

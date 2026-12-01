@@ -1,5 +1,8 @@
 import { useLayoutEffect } from 'react'
-import { AuthProvider, AuthFlow, createAuthConfig } from './auth'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { AuthProvider, createAuthConfig } from './auth'
+import { AuthenticationPage } from './auth/pages/AuthenticationPage'
+import { HomePage } from './auth/pages/HomePage'
 import './auth/styles/auth.css'
 
 const authConfig = createAuthConfig()
@@ -17,7 +20,13 @@ export default function App() {
 
   return (
     <AuthProvider config={authConfig}>
-      <AuthFlow />
+      <BrowserRouter>
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/authentication" element={<AuthenticationPage />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </BrowserRouter>
     </AuthProvider>
   )
 }
