@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useAuth } from '../context/AuthContext'
+import { AUTH_WELCOME_FLAG, useAuth } from '../context/AuthContext'
 import { mapCheckPhoneNextStep, otpStepForPurpose } from '../flow/nextStep'
 import { isAuthStep } from '../flow/steps'
 import { AuthApiError } from '../services/api'
@@ -83,6 +83,11 @@ export function useAuthFlow({ active, onStepChange }: Options) {
   }
 
   function applyAuthenticatedUser(nextUser: ApiUser) {
+    try {
+      sessionStorage.setItem(AUTH_WELCOME_FLAG, '1')
+    } catch {
+      // ignore
+    }
     setUser(nextUser)
   }
 
@@ -155,7 +160,7 @@ export function useAuthFlow({ active, onStepChange }: Options) {
     try {
       if (activePurpose === 'register') {
         const res = await api.verifyRegister(phoneNumber, code)
-        setUser(res.data.user)
+        applyAuthenticatedUser(res.data.user)
         setInfo(null)
         setError(null)
         return

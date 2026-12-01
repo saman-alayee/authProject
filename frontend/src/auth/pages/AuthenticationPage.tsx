@@ -3,16 +3,14 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { AuthPanel } from '../components/AuthPanel'
 import { SiteShell } from '../components/SiteShell'
 import { isAuthStep } from '../flow/steps'
-import { useAuth } from '../context/AuthContext'
+import { AUTH_WELCOME_FLAG, useAuth } from '../context/AuthContext'
 import { useAuthFlow } from '../hooks/useAuthFlow'
 import type { AuthStep } from '../types'
-
-const ALREADY_AUTH_REDIRECT_MS = 15_000
 
 export function AuthenticationPage() {
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
-  const { status, user } = useAuth()
+  const { status, user, refresh } = useAuth()
   const applyingHistoryRef = useRef(false)
   const bootstrappedRef = useRef(false)
   const redirectedRef = useRef(false)
@@ -46,9 +44,24 @@ export function AuthenticationPage() {
     applyingHistoryRef.current = false
   }, [searchParams, status]) // eslint-disable-line react-hooks/exhaustive-deps -- sync URL → step only
 
+  // Already logged-in (same browser session / other tab): show that account, no re-login.
   useEffect(() => {
     if (status !== 'authenticated' || !user || redirectedRef.current) return
     redirectedRef.current = true
+
+    let showWelcome = false
+    try {
+      showWelcome = sessionStorage.getItem(AUTH_WELCOME_FLAG) === '1'
+      if (showWelcome) sessionStorage.removeItem(AUTH_WELCOME_FLAG)
+    } catch {
+      showWelcome = false
+    }
+
+    if (!showWelcome) {
+      navigate('/', { replace: true })
+      return
+    }
+
     const name = user.fullName?.trim()
     navigate('/', {
       replace: true,
@@ -60,23 +73,14 @@ export function AuthenticationPage() {
     })
   }, [status, user, navigate])
 
+  // Safety net if a stale tab still submits login/register while a session exists.
   useEffect(() => {
     if (flow.errorCode !== 'ALREADY_AUTHENTICATED') return
-    const message =
-      flow.error?.trim() ||
-      'لطفاً ابتدا از حساب قبلی خارج شوید، سپس برای ورود با این حساب تلاش کنید.'
-    const timer = window.setTimeout(() => {
-      navigate('/', {
-        replace: true,
-        state: {
-          authToast: message,
-          authToastTone: 'error',
-          authToastDurationMs: 25_000,
-        },
-      })
-    }, ALREADY_AUTH_REDIRECT_MS)
-    return () => window.clearTimeout(timer)
-  }, [flow.errorCode, flow.error, navigate])
+    void (async () => {
+      await refresh()
+      navigate('/', { replace: true })
+    })()
+  }, [flow.errorCode, refresh, navigate])
 
   function exitToHome() {
     navigate('/', { replace: true })
