@@ -89,28 +89,22 @@ export function createAuthApi(config: AuthConfig) {
         body: JSON.stringify({ phone, purpose }),
       }),
     verifyRegister: (phone: string, otp: string) =>
-      request<{ user: ApiUser; nextStep: string }>('/api/auth/otp/verify/', {
+      request<{ user: ApiUser }>('/api/auth/otp/verify/', {
         method: 'POST',
         body: JSON.stringify({ phone, purpose: 'register', otp }),
       }),
-    completeProfile: (payload: {
-      firstName: string
-      lastName: string
-      email?: string
-      password: string
-      passwordConfirm: string
-    }) =>
-      request<{ user: ApiUser }>('/api/auth/register/complete/', {
+    updateProfile: (payload: { firstName: string; lastName: string; email?: string }) =>
+      request<{ user: ApiUser }>('/api/auth/profile/', {
         method: 'POST',
         body: JSON.stringify(payload),
       }),
     loginOtp: (phone: string, otp: string) =>
-      request<{ user: ApiUser; nextStep?: string }>('/api/auth/login/otp/', {
+      request<{ user: ApiUser }>('/api/auth/login/otp/', {
         method: 'POST',
         body: JSON.stringify({ phone, otp }),
       }),
     loginPassword: (phone: string, password: string) =>
-      request<{ user: ApiUser; nextStep?: string }>('/api/auth/login/password/', {
+      request<{ user: ApiUser }>('/api/auth/login/password/', {
         method: 'POST',
         body: JSON.stringify({ phone, password }),
       }),

@@ -1,5 +1,5 @@
 type Props = {
-  tone?: 'error' | 'info'
+  tone?: 'error' | 'info' | 'success'
   children: string
 }
 

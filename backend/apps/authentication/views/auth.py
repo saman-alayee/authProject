@@ -13,7 +13,6 @@ from apps.authentication.models import OTPPurpose
 from apps.authentication.serializers import (
     ChangePasswordSerializer,
     CheckPhoneSerializer,
-    CompleteProfileSerializer,
     LoginOTPSerializer,
     LoginPasswordSerializer,
     OTPSendSerializer,
@@ -23,6 +22,7 @@ from apps.authentication.serializers import (
     PhoneSerializer,
     ResetPasswordConfirmSerializer,
     SetPasswordSerializer,
+    UpdateProfileSerializer,
     UserSerializer,
 )
 from apps.authentication.services.login import LoginService
@@ -48,10 +48,7 @@ def _user_payload(user) -> dict:
 
 
 def _login_success_data(user) -> dict:
-    payload: dict = {"user": _user_payload(user)}
-    if not user.profile_completed:
-        payload["nextStep"] = AuthNextStep.COMPLETE_PROFILE
-    return payload
+    return {"user": _user_payload(user)}
 
 
 def _send_login_otp(phone: str, request: Request):
@@ -163,11 +160,8 @@ class OTPVerifyView(APIView):
             )
             return success_response(
                 code=AuthResponseCode.REGISTERED,
-                message="شماره تأیید شد. اطلاعات حساب را تکمیل کنید.",
-                data={
-                    "user": _user_payload(user),
-                    "nextStep": AuthNextStep.COMPLETE_PROFILE,
-                },
+                message="ثبت‌نام با موفقیت انجام شد.",
+                data={"user": _user_payload(user)},
             )
 
         if purpose == OTPPurpose.LOGIN:
@@ -245,32 +239,34 @@ class LoginPasswordView(APIView):
         )
 
 
-class CompleteProfileView(APIView):
+class UpdateProfileView(APIView):
     permission_classes = [IsAuthenticated]
     throttle_classes = [AuthAuthenticatedThrottle]
 
     @extend_schema(
         tags=["auth"],
-        request=CompleteProfileSerializer,
-        summary="Complete registration profile",
+        request=UpdateProfileSerializer,
+        summary="Update personal information (Settings)",
     )
     def post(self, request: Request):
-        serializer = CompleteProfileSerializer(data=request.data)
+        serializer = UpdateProfileSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        user = RegistrationService().complete_profile(
+        user = RegistrationService().update_profile(
             user=request.user,
             first_name=serializer.validated_data["firstName"],
             last_name=serializer.validated_data["lastName"],
             email=serializer.validated_data.get("email"),
-            password=serializer.validated_data["password"],
-            password_confirm=serializer.validated_data["passwordConfirm"],
             request=request,
         )
         return success_response(
             code=AuthResponseCode.PROFILE_COMPLETED,
-            message="ثبت‌نام با موفقیت تکمیل شد.",
+            message="اطلاعات با موفقیت به‌روزرسانی شد.",
             data={"user": _user_payload(user)},
         )
+
+
+# Alias kept for older clients / smoke scripts.
+CompleteProfileView = UpdateProfileView
 
 
 class SetPasswordView(APIView):

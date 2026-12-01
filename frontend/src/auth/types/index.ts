@@ -5,7 +5,6 @@ export type AuthStep =
   | 'password'
   | 'otp_reset'
   | 'new_password'
-  | 'complete_profile'
 
 export type OtpPurpose = 'register' | 'login' | 'password_reset'
 
@@ -14,7 +13,6 @@ export type AuthNextStep =
   | 'register'
   | 'login_otp'
   | 'login_choice'
-  | 'complete_profile'
   | 'set_new_password'
   | 'set_password_optional'
 

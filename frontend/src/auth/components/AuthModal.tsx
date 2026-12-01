@@ -1,7 +1,6 @@
 import { useEffect, type ComponentType } from 'react'
 import type { AuthFlowController } from '../hooks/useAuthFlow'
 import type { AuthStep } from '../types'
-import { CompleteProfileStep } from './steps/CompleteProfileStep'
 import { NewPasswordStep } from './steps/NewPasswordStep'
 import { OtpStep } from './steps/OtpStep'
 import { PasswordLoginStep } from './steps/PasswordLoginStep'
@@ -23,20 +22,17 @@ const STEP_REGISTRY: Record<AuthStep, StepComponent> = {
   otp_reset: ({ flow }) => <OtpStep flow={flow} variant="otp_reset" />,
   password: PasswordLoginStep,
   new_password: NewPasswordStep,
-  complete_profile: CompleteProfileStep,
 }
 
 export function AuthModal({ open, onClose, flow }: Props) {
-  const canDismiss = flow.step !== 'complete_profile'
-
   useEffect(() => {
     if (!open) return
     function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape' && canDismiss) onClose()
+      if (e.key === 'Escape') onClose()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [open, onClose, canDismiss])
+  }, [open, onClose])
 
   if (!open) return null
 
@@ -44,11 +40,7 @@ export function AuthModal({ open, onClose, flow }: Props) {
 
   return (
     <div className="auth-overlay" role="dialog" aria-modal="true">
-      {canDismiss ? (
-        <button type="button" className="auth-backdrop" aria-label="بستن" onClick={onClose} />
-      ) : (
-        <div className="auth-backdrop" aria-hidden="true" />
-      )}
+      <button type="button" className="auth-backdrop" aria-label="بستن" onClick={onClose} />
       <div className={`auth-card${flow.loading ? ' is-loading' : ''}`}>
         <Step flow={flow} />
         {flow.loading && <LoadingOverlay label="لطفاً صبر کنید..." />}

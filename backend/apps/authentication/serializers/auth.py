@@ -42,12 +42,10 @@ class SetPasswordSerializer(serializers.Serializer):
     passwordConfirm = serializers.CharField(max_length=128, trim_whitespace=False)
 
 
-class CompleteProfileSerializer(serializers.Serializer):
+class UpdateProfileSerializer(serializers.Serializer):
     firstName = serializers.CharField(max_length=64, trim_whitespace=True)
     lastName = serializers.CharField(max_length=64, trim_whitespace=True)
     email = serializers.EmailField(required=False, allow_blank=True, allow_null=True)
-    password = serializers.CharField(max_length=128, trim_whitespace=False)
-    passwordConfirm = serializers.CharField(max_length=128, trim_whitespace=False)
 
     def validate_firstName(self, value: str) -> str:
         value = value.strip()
@@ -66,6 +64,10 @@ class CompleteProfileSerializer(serializers.Serializer):
             return None
         value = value.strip()
         return value or None
+
+
+# Backward-compatible alias (password no longer accepted on this path).
+CompleteProfileSerializer = UpdateProfileSerializer
 
 
 class ChangePasswordSerializer(serializers.Serializer):

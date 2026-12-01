@@ -27,6 +27,7 @@ urlpatterns = [
     path("csrf/", CSRFView.as_view(), name="csrf"),
     path("check-phone/", CheckPhoneView.as_view(), name="check-phone"),
     path("register/", RegisterView.as_view(), name="register"),
+    path("profile/", CompleteProfileView.as_view(), name="profile-update"),
     path("register/complete/", CompleteProfileView.as_view(), name="register-complete"),
     path("otp/send/", OTPSendView.as_view(), name="otp-send"),
     path("otp/verify/", OTPVerifyView.as_view(), name="otp-verify"),

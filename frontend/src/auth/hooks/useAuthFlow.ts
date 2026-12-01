@@ -2,18 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { mapCheckPhoneNextStep, otpStepForPurpose } from '../flow/nextStep'
 import { AuthApiError } from '../services/api'
-import type { ApiUser, AuthStep, OtpPurpose, OtpSendData, ProfileForm } from '../types'
+import type { ApiUser, AuthStep, OtpPurpose, OtpSendData } from '../types'
 import { passwordRulesSatisfied } from '../utils/passwordRules'
 import { isValidIranMobile, normalizePhoneInput } from '../validators/phone'
 import { useAsyncAction } from './useAsyncAction'
 import { useCountdown } from './useCountdown'
-
-const EMPTY_PROFILE: ProfileForm = { firstName: '', lastName: '', email: '' }
-
-function isEmailLike(value: string): boolean {
-  if (!value) return true
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
-}
 
 export function useAuthFlow(open: boolean) {
   const { api, setUser, user, status, logout, config } = useAuth()
@@ -24,7 +17,6 @@ export function useAuthFlow(open: boolean) {
   const [otp, setOtp] = useState('')
   const [password, setPassword] = useState('')
   const [password2, setPassword2] = useState('')
-  const [profile, setProfileState] = useState<ProfileForm>(EMPTY_PROFILE)
   const [purpose, setPurpose] = useState<OtpPurpose>('login')
   const [hasPassword, setHasPassword] = useState(false)
   const [resendIn, setResendIn] = useState(120)
@@ -36,7 +28,6 @@ export function useAuthFlow(open: boolean) {
   const purposeRef = useRef<OtpPurpose>('login')
   const phoneRef = useRef('')
   const verifyLockRef = useRef(false)
-  const awaitingProfileRef = useRef(false)
   const wasOpenRef = useRef(false)
 
   useEffect(() => {
@@ -50,41 +41,18 @@ export function useAuthFlow(open: boolean) {
   useEffect(() => {
     const justOpened = open && !wasOpenRef.current
     wasOpenRef.current = open
-    if (!open) return
-
-    if (user && !user.profileCompleted) {
-      awaitingProfileRef.current = true
-      setStep('complete_profile')
-      setPhone(user.phone)
-      phoneRef.current = user.phone
-      setError(null)
-      setInfo(null)
-      return
-    }
-
-    if (!justOpened || awaitingProfileRef.current) return
+    if (!open || !justOpened) return
 
     verifyLockRef.current = false
     setStep('phone')
     setOtp('')
     setPassword('')
     setPassword2('')
-    setProfileState(EMPTY_PROFILE)
     setError(null)
     setInfo(null)
     setDebugOtp(null)
     setEditFrom(null)
-  }, [open, setError, setInfo, user])
-
-  useEffect(() => {
-    if (status === 'authenticated' && user?.profileCompleted) {
-      awaitingProfileRef.current = false
-    }
-  }, [status, user])
-
-  function setProfile(patch: Partial<ProfileForm>) {
-    setProfileState((prev) => ({ ...prev, ...patch }))
-  }
+  }, [open, setError, setInfo])
 
   function applyOtpSendData(data: Pick<OtpSendData, 'resendAvailableIn' | 'debugOtp'>) {
     setResendIn(data.resendAvailableIn)
@@ -96,14 +64,8 @@ export function useAuthFlow(open: boolean) {
     }
   }
 
-  function applyAuthenticatedUser(nextUser: ApiUser, nextStep?: string) {
+  function applyAuthenticatedUser(nextUser: ApiUser) {
     setUser(nextUser)
-    if (!nextUser.profileCompleted || nextStep === 'complete_profile') {
-      awaitingProfileRef.current = true
-      setStep('complete_profile')
-      return
-    }
-    awaitingProfileRef.current = false
   }
 
   async function verifyOtpCode(
@@ -121,19 +83,14 @@ export function useAuthFlow(open: boolean) {
     try {
       if (activePurpose === 'register') {
         const res = await api.verifyRegister(phoneNumber, code)
-        awaitingProfileRef.current = true
         setUser(res.data.user)
-        setPassword('')
-        setPassword2('')
-        setProfileState(EMPTY_PROFILE)
-        setStep('complete_profile')
         setInfo(null)
         setError(null)
         return
       }
       if (activePurpose === 'login') {
         const res = await api.loginOtp(phoneNumber, code)
-        applyAuthenticatedUser(res.data.user, res.data.nextStep)
+        applyAuthenticatedUser(res.data.user)
         return
       }
       // password_reset: verify OTP now; only then open new-password step.
@@ -253,7 +210,7 @@ export function useAuthFlow(open: boolean) {
     }
     void run(async () => {
       const res = await api.loginPassword(phoneRef.current || phone, password)
-      applyAuthenticatedUser(res.data.user, res.data.nextStep)
+      applyAuthenticatedUser(res.data.user)
     })
   }
 
@@ -297,47 +254,6 @@ export function useAuthFlow(open: boolean) {
     })
   }
 
-  function submitProfile() {
-    const firstName = profile.firstName.trim()
-    const lastName = profile.lastName.trim()
-    const email = profile.email.trim()
-
-    if (firstName.length < 2) {
-      setError('نام باید حداقل ۲ کاراکتر باشد.')
-      return
-    }
-    if (lastName.length < 2) {
-      setError('نام خانوادگی باید حداقل ۲ کاراکتر باشد.')
-      return
-    }
-    if (!isEmailLike(email)) {
-      setError('ایمیل معتبر نیست.')
-      return
-    }
-    if (!passwordRulesSatisfied(password)) {
-      setError('رمز عبور شرایط لازم را ندارد.')
-      return
-    }
-    if (password !== password2) {
-      setError('تکرار رمز عبور مطابقت ندارد.')
-      return
-    }
-
-    void run(async () => {
-      const res = await api.completeProfile({
-        firstName,
-        lastName,
-        email: email || undefined,
-        password,
-        passwordConfirm: password2,
-      })
-      awaitingProfileRef.current = false
-      setUser(res.data.user)
-      setInfo(null)
-      setError(null)
-    })
-  }
-
   function resendOtp() {
     if (!countdown.isDone) return
     void run(async () => {
@@ -359,8 +275,6 @@ export function useAuthFlow(open: boolean) {
     setPassword,
     password2,
     setPassword2,
-    profile,
-    setProfile,
     hasPassword,
     loading,
     error,
@@ -370,7 +284,6 @@ export function useAuthFlow(open: boolean) {
     countdown,
     editFrom,
     otpLength,
-    awaitingProfile: awaitingProfileRef.current || step === 'complete_profile',
     goEditNumber,
     submitPhone,
     startLoginOtp,
@@ -378,7 +291,6 @@ export function useAuthFlow(open: boolean) {
     submitPasswordLogin,
     startReset,
     confirmReset,
-    submitProfile,
     resendOtp,
   }
 }

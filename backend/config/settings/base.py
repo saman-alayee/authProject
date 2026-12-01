@@ -103,11 +103,13 @@ DATABASES = {
 
 AUTH_USER_MODEL = "authentication.User"
 
+# Keep in sync with frontend/src/auth/utils/passwordRules.ts
 AUTH_PASSWORD_VALIDATORS = [
-    {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
-    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
-    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
-    {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
+    {
+        "NAME": "apps.authentication.validators.MinimumLengthPasswordValidator",
+        "OPTIONS": {"min_length": 8},
+    },
+    {"NAME": "apps.authentication.validators.LetterAndDigitValidator"},
 ]
 
 LANGUAGE_CODE = "en-us"

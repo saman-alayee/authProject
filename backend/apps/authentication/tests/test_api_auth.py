@@ -63,33 +63,40 @@ def test_register_flow(monkeypatch) -> None:
     assert verify.status_code == 200
     body = verify.json()
     assert body["code"] == "REGISTERED"
-    assert body["data"]["nextStep"] == "complete_profile"
+    assert "nextStep" not in body["data"]
     assert body["data"]["user"]["profileCompleted"] is False
     assert User.objects.filter(phone="09123334455").exists()
 
     _refresh_csrf(client)
-    complete = client.post(
-        "/api/auth/register/complete/",
+    profile = client.post(
+        "/api/auth/profile/",
         {
             "firstName": "سامان",
             "lastName": "علایی",
             "email": "saman@example.com",
-            "password": "StrongPass!234",
-            "passwordConfirm": "StrongPass!234",
         },
         format="json",
     )
-    assert complete.status_code == 200
-    complete_body = complete.json()
-    assert complete_body["code"] == "PROFILE_COMPLETED"
-    assert complete_body["data"]["user"]["profileCompleted"] is True
-    assert complete_body["data"]["user"]["firstName"] == "سامان"
-    assert complete_body["data"]["user"]["fullName"] == "سامان علایی"
+    assert profile.status_code == 200
+    profile_body = profile.json()
+    assert profile_body["code"] == "PROFILE_COMPLETED"
+    assert profile_body["data"]["user"]["profileCompleted"] is True
+    assert profile_body["data"]["user"]["firstName"] == "سامان"
+    assert profile_body["data"]["user"]["fullName"] == "سامان علایی"
+
+    _refresh_csrf(client)
+    set_pw = client.post(
+        "/api/auth/password/set/",
+        {"password": "a1234567", "passwordConfirm": "a1234567"},
+        format="json",
+    )
+    assert set_pw.status_code == 200
 
     me = client.get("/api/auth/me/")
     assert me.status_code == 200
     assert me.json()["data"]["user"]["phone"] == "09123334455"
     assert me.json()["data"]["user"]["email"] == "saman@example.com"
+    assert me.json()["data"]["user"]["hasPassword"] is True
 
 
 @pytest.mark.django_db

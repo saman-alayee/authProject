@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Smoke-test register + profile + login against a running auth API."""
+"""Smoke-test register + settings profile/password + login against a running auth API."""
 from __future__ import annotations
 
 import json
@@ -62,28 +62,35 @@ def main() -> int:
         {"phone": phone, "purpose": "register", "otp": otp},
     )
     assert verify["success"] is True, verify
-    assert verify["data"]["nextStep"] == "complete_profile", verify
+    assert "nextStep" not in verify["data"], verify
     assert verify["data"]["user"]["profileCompleted"] is False, verify
 
     client.bootstrap()
-    complete = client.request(
+    profile = client.request(
         "POST",
-        "/api/auth/register/complete/",
+        "/api/auth/profile/",
         {
             "firstName": "تست",
             "lastName": "کاربر",
             "email": f"user{phone[-4:]}@example.com",
-            "password": "StrongPass!234",
-            "passwordConfirm": "StrongPass!234",
         },
     )
-    assert complete["success"] is True, complete
-    assert complete["data"]["user"]["profileCompleted"] is True, complete
-    assert complete["data"]["user"]["fullName"] == "تست کاربر", complete
+    assert profile["success"] is True, profile
+    assert profile["data"]["user"]["profileCompleted"] is True, profile
+    assert profile["data"]["user"]["fullName"] == "تست کاربر", profile
+
+    client.bootstrap()
+    set_pw = client.request(
+        "POST",
+        "/api/auth/password/set/",
+        {"password": "a1234567", "passwordConfirm": "a1234567"},
+    )
+    assert set_pw["success"] is True, set_pw
 
     me = client.request("GET", "/api/auth/me/")
     assert me["data"]["user"]["phone"] == phone
     assert me["data"]["user"]["firstName"] == "تست"
+    assert me["data"]["user"]["hasPassword"] is True
 
     client.bootstrap()
     client.request("POST", "/api/auth/logout/", {})
@@ -96,7 +103,7 @@ def main() -> int:
     login = client2.request(
         "POST",
         "/api/auth/login/password/",
-        {"phone": phone, "password": "StrongPass!234"},
+        {"phone": phone, "password": "a1234567"},
     )
     assert login["success"] is True, login
     me2 = client2.request("GET", "/api/auth/me/")

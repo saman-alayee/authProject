@@ -11,6 +11,7 @@ from .auth import (
     PhoneSerializer,
     ResetPasswordConfirmSerializer,
     SetPasswordSerializer,
+    UpdateProfileSerializer,
     UserSerializer,
 )
 
@@ -27,5 +28,6 @@ __all__ = [
     "PhoneSerializer",
     "ResetPasswordConfirmSerializer",
     "SetPasswordSerializer",
+    "UpdateProfileSerializer",
     "UserSerializer",
 ]
