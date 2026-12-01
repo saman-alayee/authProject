@@ -91,6 +91,19 @@ def test_otp_resend_cooldown(sms_provider) -> None:
 
 
 @pytest.mark.django_db
+def test_otp_cooldown_cleared_after_successful_verify(sms_provider) -> None:
+    """After a successful OTP login, the user must be able to request a new OTP immediately."""
+    service = OTPService(sms_provider=sms_provider)
+    phone = "09121111118"
+    service.send(phone=phone, purpose=OTPPurpose.LOGIN)
+    code = sms_provider.last_tokens["code"]
+    service.verify(phone=phone, purpose=OTPPurpose.LOGIN, otp=code)
+    # Must not raise RATE_LIMITED from resend cooldown.
+    again = service.send(phone=phone, purpose=OTPPurpose.LOGIN)
+    assert again.challenge_id
+
+
+@pytest.mark.django_db
 def test_otp_not_logged_plaintext(sms_provider, caplog) -> None:
     import logging
 

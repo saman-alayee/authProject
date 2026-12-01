@@ -252,6 +252,9 @@ class OTPService:
 
             challenge.refresh_from_db()
 
+        # Successful verify ends this OTP cycle — allow an immediate new send after logout/re-login.
+        self.rate_limiter.clear_resend_cooldown(phone=phone, purpose=purpose)
+
         record_audit(
             event_type=AuthAuditLog.EventType.OTP_VERIFIED,
             phone=phone,

@@ -172,3 +172,43 @@ def test_login_otp_flow(monkeypatch, user_without_password) -> None:
     )
     assert login.status_code == 200
     assert login.json()["code"] == "LOGGED_IN"
+
+
+@pytest.mark.django_db
+def test_otp_login_logout_allows_immediate_resend(monkeypatch, user_without_password) -> None:
+    """Logout after OTP login must not leave the user stuck on resend cooldown."""
+    provider = ConsoleSMSProvider()
+    monkeypatch.setattr(
+        "apps.authentication.services.otp.get_sms_provider",
+        lambda: provider,
+    )
+    client = _csrf_client()
+    phone = user_without_password.phone
+
+    send = client.post(
+        "/api/auth/otp/send/",
+        {"phone": phone, "purpose": "login"},
+        format="json",
+    )
+    assert send.status_code == 200
+    code = provider.last_tokens["code"]
+
+    login = client.post(
+        "/api/auth/login/otp/",
+        {"phone": phone, "otp": code},
+        format="json",
+    )
+    assert login.status_code == 200
+
+    _refresh_csrf(client)
+    logout = client.post("/api/auth/logout/", {}, format="json")
+    assert logout.status_code == 200
+
+    _refresh_csrf(client)
+    again = client.post(
+        "/api/auth/otp/send/",
+        {"phone": phone, "purpose": "login"},
+        format="json",
+    )
+    assert again.status_code == 200, again.content
+    assert again.json()["code"] == "OTP_SENT"

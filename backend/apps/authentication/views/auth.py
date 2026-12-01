@@ -26,6 +26,7 @@ from apps.authentication.serializers import (
     UserSerializer,
 )
 from apps.authentication.services.login import LoginService
+from apps.authentication.services.otp import OTPService
 from apps.authentication.services.password import PasswordService
 from apps.authentication.services.phone import PhoneService
 from apps.authentication.services.phone_change import PhoneChangeService
@@ -417,5 +418,8 @@ class LogoutView(APIView):
     @extend_schema(tags=["auth"], summary="Logout")
     def post(self, request: Request):
         if request.user and request.user.is_authenticated:
+            phone = getattr(request.user, "phone", None)
+            if phone:
+                OTPService().rate_limiter.clear_all_resend_cooldowns(phone=phone)
             SessionService.destroy_session(request)
         return success_response(code="LOGGED_OUT", message="خروج انجام شد.", data=None)

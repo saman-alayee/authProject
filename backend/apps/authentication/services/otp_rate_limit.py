@@ -30,6 +30,11 @@ class OTPRateLimiter:
     def clear_resend_cooldown(self, *, phone: str, purpose: str) -> None:
         cache.delete(self._cooldown_key(phone, purpose))
 
+    def clear_all_resend_cooldowns(self, *, phone: str) -> None:
+        """Drop cooldowns for every OTP purpose on this phone (e.g. after logout)."""
+        for purpose in ("login", "register", "password_reset"):
+            cache.delete(self._cooldown_key(phone, purpose))
+
     def _enforce_resend_cooldown(self, phone: str, purpose: str) -> None:
         key = self._cooldown_key(phone, purpose)
         ttl = cache.ttl(key) if hasattr(cache, "ttl") else None
