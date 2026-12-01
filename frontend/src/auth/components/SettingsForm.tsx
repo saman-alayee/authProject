@@ -37,6 +37,9 @@ export function SettingsForm({ onCancel }: Props) {
     setFirstName(user.firstName || '')
     setLastName(user.lastName || '')
     setEmail(user.email || '')
+  }, [user])
+
+  useEffect(() => {
     setProfileError(null)
     setProfileSuccess(null)
     setCurrentPassword('')
@@ -44,7 +47,7 @@ export function SettingsForm({ onCancel }: Props) {
     setNewPassword2('')
     setPasswordError(null)
     setPasswordSuccess(null)
-  }, [user])
+  }, [user?.id])
 
   if (!user) return null
 
@@ -67,7 +70,7 @@ export function SettingsForm({ onCancel }: Props) {
       return
     }
     if (!isEmailLike(em)) {
-      setProfileError('ایمیل معتبر نیست.')
+      setProfileError('ایمیل نامعتبر است.')
       return
     }
 
@@ -114,11 +117,13 @@ export function SettingsForm({ onCancel }: Props) {
         await api.setPassword(newPassword, newPassword2)
       }
       const me = await api.me()
-      setUser(me.data.user)
       setCurrentPassword('')
       setNewPassword('')
       setNewPassword2('')
-      setPasswordSuccess(hasPassword ? 'رمز عبور با موفقیت تغییر کرد.' : 'رمز عبور با موفقیت تعیین شد.')
+      setPasswordSuccess(
+        hasPassword ? 'رمز عبور شما با موفقیت تغییر یافت.' : 'رمز عبور شما با موفقیت تعیین شد.',
+      )
+      setUser(me.data.user)
     } catch (err) {
       setPasswordError(err instanceof AuthApiError ? err.message : 'تغییر رمز عبور ناموفق بود.')
     } finally {

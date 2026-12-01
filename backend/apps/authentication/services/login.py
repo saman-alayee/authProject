@@ -17,7 +17,13 @@ from apps.authentication.utils.request import get_client_ip
 
 
 class LoginService(OTPBackedService):
-    def send_login_otp(self, *, raw_phone: str, request: HttpRequest) -> OTPSendResult:
+    def send_login_otp(
+        self,
+        *,
+        raw_phone: str,
+        request: HttpRequest,
+        force_new: bool = False,
+    ) -> OTPSendResult:
         phone = PhoneService.normalize(raw_phone)
         user = get_user_by_phone(phone)
         if user is None:
@@ -37,6 +43,7 @@ class LoginService(OTPBackedService):
             phone=phone,
             purpose=OTPPurpose.LOGIN,
             ip_address=get_client_ip(request),
+            force_new=force_new,
         )
 
     def login_with_otp(self, *, raw_phone: str, otp: str, request: HttpRequest) -> User:
@@ -48,6 +55,7 @@ class LoginService(OTPBackedService):
                 "حسابی با این شماره یافت نشد.",
                 http_status=status.HTTP_404_NOT_FOUND,
             )
+        SessionService.ensure_can_authenticate(request, phone)
         self.otp_service.verify(
             phone=phone,
             purpose=OTPPurpose.LOGIN,
@@ -100,6 +108,7 @@ class LoginService(OTPBackedService):
                 "شماره موبایل یا رمز عبور نادرست است.",
             )
 
+        SessionService.ensure_can_authenticate(request, phone)
         SessionService.create_session(request, authenticated)
         record_audit(
             event_type="login_password",

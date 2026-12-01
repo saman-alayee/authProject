@@ -16,7 +16,13 @@ from apps.authentication.utils.request import get_client_ip
 
 
 class RegistrationService(OTPBackedService):
-    def start(self, *, raw_phone: str, request: HttpRequest) -> OTPSendResult:
+    def start(
+        self,
+        *,
+        raw_phone: str,
+        request: HttpRequest,
+        force_new: bool = False,
+    ) -> OTPSendResult:
         phone = PhoneService.normalize(raw_phone)
         if get_user_by_phone(phone) is not None:
             raise AuthServiceError(
@@ -29,6 +35,7 @@ class RegistrationService(OTPBackedService):
             phone=phone,
             purpose=OTPPurpose.REGISTER,
             ip_address=get_client_ip(request),
+            force_new=force_new,
         )
 
     def complete(self, *, raw_phone: str, otp: str, request: HttpRequest) -> User:
@@ -40,6 +47,7 @@ class RegistrationService(OTPBackedService):
                 http_status=status.HTTP_409_CONFLICT,
             )
 
+        SessionService.ensure_can_authenticate(request, phone)
         verify = self.otp_service.verify(
             phone=phone,
             purpose=OTPPurpose.REGISTER,

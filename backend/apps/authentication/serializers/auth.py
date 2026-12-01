@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from django.core.exceptions import ValidationError as DjangoValidationError
+from django.core.validators import validate_email
 from rest_framework import serializers
 
 from apps.authentication.models import OTPPurpose, User
@@ -8,10 +10,11 @@ from apps.authentication.serializers.fields import IranMobileField
 
 class PhoneSerializer(serializers.Serializer):
     phone = IranMobileField()
+    forceResend = serializers.BooleanField(required=False, default=False)
 
 
-class CheckPhoneSerializer(PhoneSerializer):
-    pass
+class CheckPhoneSerializer(serializers.Serializer):
+    phone = IranMobileField()
 
 
 class OTPSendSerializer(serializers.Serializer):
@@ -19,6 +22,7 @@ class OTPSendSerializer(serializers.Serializer):
     purpose = serializers.ChoiceField(
         choices=[OTPPurpose.LOGIN, OTPPurpose.PASSWORD_RESET],
     )
+    forceResend = serializers.BooleanField(required=False, default=False)
 
 
 class OTPVerifySerializer(serializers.Serializer):
@@ -45,7 +49,14 @@ class SetPasswordSerializer(serializers.Serializer):
 class UpdateProfileSerializer(serializers.Serializer):
     firstName = serializers.CharField(max_length=64, trim_whitespace=True)
     lastName = serializers.CharField(max_length=64, trim_whitespace=True)
-    email = serializers.EmailField(required=False, allow_blank=True, allow_null=True)
+    # CharField + explicit validator so invalid emails get a Persian message
+    # instead of the generic «اطلاعات ورودی نامعتبر است.»
+    email = serializers.CharField(
+        required=False,
+        allow_blank=True,
+        allow_null=True,
+        max_length=254,
+    )
 
     def validate_firstName(self, value: str) -> str:
         value = value.strip()
@@ -63,7 +74,13 @@ class UpdateProfileSerializer(serializers.Serializer):
         if value is None:
             return None
         value = value.strip()
-        return value or None
+        if not value:
+            return None
+        try:
+            validate_email(value)
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError("ایمیل نامعتبر است.") from exc
+        return value
 
 
 # Backward-compatible alias (password no longer accepted on this path).

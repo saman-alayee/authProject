@@ -42,6 +42,7 @@ export type OtpSendData = {
   resendAvailableIn: number
   testMode?: boolean
   debugOtp?: string
+  reused?: boolean
 }
 
 export type CheckPhoneData = {

@@ -88,6 +88,14 @@ def custom_exception_handler(exc: Exception, context: dict[str, Any]) -> Respons
         code = "VALIDATION_ERROR"
         message = "اطلاعات ورودی نامعتبر است."
         errors = response.data
+        # Prefer explicit email field message over the generic validation banner.
+        if isinstance(errors, dict):
+            email_errors = errors.get("email")
+            if isinstance(email_errors, list) and email_errors:
+                first = email_errors[0]
+                message = str(getattr(first, "string", first))
+            elif isinstance(email_errors, str) and email_errors:
+                message = email_errors
     elif isinstance(exc, Throttled):
         code = "RATE_LIMITED"
         message = "تعداد درخواست‌ها بیش از حد مجاز است."

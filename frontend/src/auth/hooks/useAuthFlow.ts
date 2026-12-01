@@ -193,20 +193,21 @@ export function useAuthFlow({ active, onStepChange }: Options) {
   async function dispatchOtp(
     nextPurpose: OtpPurpose,
     phoneNumber: string,
-    options?: { announceResend?: boolean },
+    options?: { announceResend?: boolean; forceResend?: boolean },
   ) {
     verifyLockRef.current = false
     if (nextPurpose === 'password_reset') {
       resetVerifiedRef.current = false
     }
 
+    const forceResend = Boolean(options?.forceResend)
     let data: OtpSendData
     if (nextPurpose === 'register') {
-      data = (await api.register(phoneNumber)).data
+      data = (await api.register(phoneNumber, forceResend)).data
     } else if (nextPurpose === 'password_reset') {
-      data = (await api.resetPassword(phoneNumber)).data
+      data = (await api.resetPassword(phoneNumber, forceResend)).data
     } else {
-      data = (await api.sendOtp(phoneNumber, 'login')).data
+      data = (await api.sendOtp(phoneNumber, 'login', forceResend)).data
     }
 
     purposeRef.current = nextPurpose
@@ -221,7 +222,14 @@ export function useAuthFlow({ active, onStepChange }: Options) {
     }
 
     setOtp('')
-    setInfo(options?.announceResend ? 'کد جدید ارسال شد.' : null)
+    if (options?.announceResend) {
+      setInfo('کد جدید ارسال شد.')
+    } else if (data.reused) {
+      setInfo(null)
+      setError(null)
+    } else {
+      setInfo(null)
+    }
   }
 
   function goEditNumber() {
@@ -334,7 +342,10 @@ export function useAuthFlow({ active, onStepChange }: Options) {
   function resendOtp() {
     if (!countdown.isDone) return
     void run(async () => {
-      await dispatchOtp(purposeRef.current, phoneRef.current || phone, { announceResend: true })
+      await dispatchOtp(purposeRef.current, phoneRef.current || phone, {
+        announceResend: true,
+        forceResend: true,
+      })
     })
   }
 

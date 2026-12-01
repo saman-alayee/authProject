@@ -78,15 +78,15 @@ export function createAuthApi(config: AuthConfig) {
         method: 'POST',
         body: JSON.stringify({ phone }),
       }),
-    register: (phone: string) =>
+    register: (phone: string, forceResend = false) =>
       request<OtpSendData>('/api/auth/register/', {
         method: 'POST',
-        body: JSON.stringify({ phone }),
+        body: JSON.stringify({ phone, forceResend }),
       }),
-    sendOtp: (phone: string, purpose: 'login' | 'password_reset') =>
+    sendOtp: (phone: string, purpose: 'login' | 'password_reset', forceResend = false) =>
       request<OtpSendData>('/api/auth/otp/send/', {
         method: 'POST',
-        body: JSON.stringify({ phone, purpose }),
+        body: JSON.stringify({ phone, purpose, forceResend }),
       }),
     verifyRegister: (phone: string, otp: string) =>
       request<{ user: ApiUser }>('/api/auth/otp/verify/', {
@@ -118,10 +118,10 @@ export function createAuthApi(config: AuthConfig) {
         method: 'POST',
         body: JSON.stringify({ currentPassword, newPassword, newPasswordConfirm }),
       }),
-    resetPassword: (phone: string) =>
+    resetPassword: (phone: string, forceResend = false) =>
       request<OtpSendData>('/api/auth/password/reset/', {
         method: 'POST',
-        body: JSON.stringify({ phone }),
+        body: JSON.stringify({ phone, forceResend }),
       }),
     verifyResetOtp: (phone: string, otp: string) =>
       request<{ phone: string; nextStep: string }>('/api/auth/otp/verify/', {

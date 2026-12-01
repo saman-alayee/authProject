@@ -84,10 +84,34 @@ def test_otp_purpose_binding(sms_provider) -> None:
 @pytest.mark.django_db
 def test_otp_resend_cooldown(sms_provider) -> None:
     service = OTPService(sms_provider=sms_provider)
-    service.send(phone="09121111116", purpose=OTPPurpose.LOGIN)
+    first = service.send(phone="09121111116", purpose=OTPPurpose.LOGIN)
+    code = sms_provider.last_tokens["code"]
+    # Soft reopen reuses the active challenge instead of rate-limiting.
+    reused = service.send(phone="09121111116", purpose=OTPPurpose.LOGIN)
+    assert reused.reused is True
+    assert reused.challenge_id == first.challenge_id
+    assert sms_provider.last_tokens["code"] == code
     with pytest.raises(AuthServiceError) as exc:
-        service.send(phone="09121111116", purpose=OTPPurpose.LOGIN)
+        service.send(phone="09121111116", purpose=OTPPurpose.LOGIN, force_new=True)
     assert exc.value.code == "RATE_LIMITED"
+
+
+@pytest.mark.django_db
+def test_otp_soft_reuse_returns_remaining_cooldown(sms_provider, settings) -> None:
+    settings.AUTHENTICATION_OTP_RESEND_COOLDOWN_SECONDS = 120
+    settings.AUTHENTICATION_OTP_TTL_SECONDS = 300
+    from apps.authentication.conf import clear_auth_settings_cache
+
+    clear_auth_settings_cache()
+    service = OTPService(sms_provider=sms_provider)
+    with freeze_time("2024-01-01 12:00:00"):
+        first = service.send(phone="09121111119", purpose=OTPPurpose.LOGIN)
+    with freeze_time("2024-01-01 12:00:14"):
+        reused = service.send(phone="09121111119", purpose=OTPPurpose.LOGIN)
+    assert reused.reused is True
+    assert reused.challenge_id == first.challenge_id
+    assert reused.resend_available_in == 106
+    assert 280 <= reused.expires_in <= 286
 
 
 @pytest.mark.django_db

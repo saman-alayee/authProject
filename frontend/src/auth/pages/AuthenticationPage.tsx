@@ -7,6 +7,8 @@ import { useAuth } from '../context/AuthContext'
 import { useAuthFlow } from '../hooks/useAuthFlow'
 import type { AuthStep } from '../types'
 
+const ALREADY_AUTH_REDIRECT_MS = 15_000
+
 export function AuthenticationPage() {
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -57,6 +59,24 @@ export function AuthenticationPage() {
       },
     })
   }, [status, user, navigate])
+
+  useEffect(() => {
+    if (flow.errorCode !== 'ALREADY_AUTHENTICATED') return
+    const message =
+      flow.error?.trim() ||
+      'لطفاً ابتدا از حساب قبلی خارج شوید، سپس برای ورود با این حساب تلاش کنید.'
+    const timer = window.setTimeout(() => {
+      navigate('/', {
+        replace: true,
+        state: {
+          authToast: message,
+          authToastTone: 'error',
+          authToastDurationMs: 25_000,
+        },
+      })
+    }, ALREADY_AUTH_REDIRECT_MS)
+    return () => window.clearTimeout(timer)
+  }, [flow.errorCode, flow.error, navigate])
 
   function exitToHome() {
     navigate('/', { replace: true })

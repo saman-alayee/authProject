@@ -1069,6 +1069,18 @@ input {
   color: #9ae6b4;
 }
 
+.toast-error {
+  border-color: rgba(255, 123, 123, 0.45);
+}
+
+.toast-error .toast-icon {
+  color: #ff9b9b;
+}
+
+.toast-info {
+  border-color: rgba(112, 197, 245, 0.4);
+}
+
 .toast-icon {
   display: inline-flex;
   flex: 0 0 auto;

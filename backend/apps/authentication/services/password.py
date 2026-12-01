@@ -94,7 +94,13 @@ class PasswordService(OTPBackedService):
         )
         return user
 
-    def start_reset(self, *, raw_phone: str, request: HttpRequest) -> OTPSendResult:
+    def start_reset(
+        self,
+        *,
+        raw_phone: str,
+        request: HttpRequest,
+        force_new: bool = False,
+    ) -> OTPSendResult:
         phone = PhoneService.normalize(raw_phone)
         user = get_user_by_phone(phone)
         if user is None:
@@ -108,6 +114,7 @@ class PasswordService(OTPBackedService):
             phone=phone,
             purpose=OTPPurpose.PASSWORD_RESET,
             ip_address=get_client_ip(request),
+            force_new=force_new,
         )
 
     def verify_reset_otp(
@@ -171,6 +178,7 @@ class PasswordService(OTPBackedService):
         if self.settings.invalidate_other_sessions_on_password_change:
             user.bump_session_version()
         self.clear_reset_session(request)
+        SessionService.ensure_can_authenticate(request, phone)
         SessionService.create_session(request, user)
         record_audit(
             event_type="password_reset",

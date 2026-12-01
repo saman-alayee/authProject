@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { SiteShell } from '../components/SiteShell'
-import { Toast, type ToastState } from '../components/ui/Toast'
+import { Toast, type ToastState, type ToastTone } from '../components/ui/Toast'
 import { useAuth } from '../context/AuthContext'
 
 type LocationState = {
   authToast?: string
+  authToastTone?: ToastTone
+  authToastDurationMs?: number
 }
 
 export function HomePage() {
@@ -13,6 +15,7 @@ export function HomePage() {
   const location = useLocation()
   const { status } = useAuth()
   const [toast, setToast] = useState<ToastState | null>(null)
+  const [toastDurationMs, setToastDurationMs] = useState(20_000)
   const toastIdRef = useRef(0)
   const consumedToastKeyRef = useRef<string | null>(null)
 
@@ -30,7 +33,12 @@ export function HomePage() {
     consumedToastKeyRef.current = key
 
     toastIdRef.current += 1
-    setToast({ id: toastIdRef.current, message, tone: 'success' })
+    setToastDurationMs(state?.authToastDurationMs ?? 20_000)
+    setToast({
+      id: toastIdRef.current,
+      message,
+      tone: state?.authToastTone ?? 'success',
+    })
     navigate('.', { replace: true, state: {} })
   }, [location.key, location.state, navigate])
 
@@ -42,7 +50,7 @@ export function HomePage() {
       }}
       onOpenSettings={() => navigate('/settings')}
     >
-      <Toast toast={toast} onClose={dismissToast} durationMs={20_000} />
+      <Toast toast={toast} onClose={dismissToast} durationMs={toastDurationMs} />
     </SiteShell>
   )
 }

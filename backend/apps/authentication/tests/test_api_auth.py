@@ -212,3 +212,54 @@ def test_otp_login_logout_allows_immediate_resend(monkeypatch, user_without_pass
     )
     assert again.status_code == 200, again.content
     assert again.json()["code"] == "OTP_SENT"
+
+
+@pytest.mark.django_db
+def test_login_blocked_while_another_account_authenticated(user_with_password) -> None:
+    other = User.objects.create_user(
+        phone="09127654321",
+        password="OtherPass!234",
+        first_name="Other",
+        last_name="User",
+        profile_completed=True,
+    )
+    client = _csrf_client()
+    first = client.post(
+        "/api/auth/login/password/",
+        {"phone": user_with_password.phone, "password": "StrongPass!234"},
+        format="json",
+    )
+    assert first.status_code == 200
+
+    # Same browser session (shared cookie) tries another account without logout.
+    _refresh_csrf(client)
+    blocked = client.post(
+        "/api/auth/login/password/",
+        {"phone": other.phone, "password": "OtherPass!234"},
+        format="json",
+    )
+    assert blocked.status_code == 409
+    body = blocked.json()
+    assert body["code"] == "ALREADY_AUTHENTICATED"
+    assert "خارج شوید" in body["message"]
+
+
+@pytest.mark.django_db
+def test_profile_invalid_email_message(user_with_password) -> None:
+    client = _csrf_client()
+    login = client.post(
+        "/api/auth/login/password/",
+        {"phone": user_with_password.phone, "password": "StrongPass!234"},
+        format="json",
+    )
+    assert login.status_code == 200
+    _refresh_csrf(client)
+    response = client.post(
+        "/api/auth/profile/",
+        {"firstName": "Ali", "lastName": "Test", "email": "bad@mail.c"},
+        format="json",
+    )
+    assert response.status_code == 400
+    body = response.json()
+    assert body["code"] == "VALIDATION_ERROR"
+    assert body["message"] == "ایمیل نامعتبر است."

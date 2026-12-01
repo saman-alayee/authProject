@@ -1,7 +1,11 @@
 """OTP send rate limiting — isolated from OTP orchestration."""
 from __future__ import annotations
 
+from datetime import timedelta
+
 from django.core.cache import cache
+from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 from rest_framework import status
 
 from apps.authentication.conf import AuthenticationSettings
@@ -18,9 +22,12 @@ class OTPRateLimiter:
         self._enforce_hourly_caps(phone=phone, ip_address=ip_address)
 
     def mark_sent(self, *, phone: str, purpose: str, ip_address: str | None) -> None:
+        # Store absolute expiry so remaining seconds work on caches without .ttl()
+        # (e.g. LocMemCache used in tests / simple deploys).
+        expires_at = timezone.now() + timedelta(seconds=self.settings.otp_resend_cooldown_seconds)
         cache.set(
             self._cooldown_key(phone, purpose),
-            True,
+            expires_at.isoformat(),
             timeout=self.settings.otp_resend_cooldown_seconds,
         )
         self._incr_hourly(self._phone_hour_key(phone))
@@ -35,15 +42,29 @@ class OTPRateLimiter:
         for purpose in ("login", "register", "password_reset"):
             cache.delete(self._cooldown_key(phone, purpose))
 
-    def _enforce_resend_cooldown(self, phone: str, purpose: str) -> None:
+    def get_resend_cooldown_remaining(self, *, phone: str, purpose: str) -> int:
+        """Remaining seconds before a new SMS may be sent (0 if allowed now)."""
         key = self._cooldown_key(phone, purpose)
+        raw = cache.get(key)
+        if not raw:
+            return 0
+
+        expires_at = None
+        if isinstance(raw, str):
+            expires_at = parse_datetime(raw)
+        if expires_at is not None:
+            remaining = int((expires_at - timezone.now()).total_seconds())
+            return max(0, remaining)
+
+        # Legacy bool marker / unknown payload — fall back to cache TTL when available.
         ttl = cache.ttl(key) if hasattr(cache, "ttl") else None
-        if cache.get(key):
-            retry_after = (
-                ttl
-                if isinstance(ttl, int) and ttl > 0
-                else self.settings.otp_resend_cooldown_seconds
-            )
+        if isinstance(ttl, int) and ttl > 0:
+            return ttl
+        return self.settings.otp_resend_cooldown_seconds
+
+    def _enforce_resend_cooldown(self, phone: str, purpose: str) -> None:
+        retry_after = self.get_resend_cooldown_remaining(phone=phone, purpose=purpose)
+        if retry_after > 0:
             raise AuthServiceError(
                 AuthErrorCode.RATE_LIMITED,
                 "لطفاً برای ارسال مجدد کمی صبر کنید.",

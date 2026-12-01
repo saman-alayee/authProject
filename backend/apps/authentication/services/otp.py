@@ -33,6 +33,7 @@ class OTPSendResult:
     challenge_id: str
     debug_otp: str | None = None
     test_mode: bool = False
+    reused: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -56,13 +57,25 @@ class OTPService:
         purpose: str,
         ip_address: str | None = None,
         payload: dict[str, Any] | None = None,
+        force_new: bool = False,
     ) -> OTPSendResult:
         self._validate_purpose(purpose)
+
+        # Soft reopen (password↔OTP, edit-same-phone, new tab): reuse active SMS
+        # and return backend-remaining countdown instead of RATE_LIMITED.
+        if not force_new:
+            reused = self._reuse_active_challenge(phone=phone, purpose=purpose)
+            if reused is not None:
+                return reused
+
         self.rate_limiter.enforce_before_send(phone=phone, purpose=purpose, ip_address=ip_address)
 
         code = self._generate_code()
         code_hash = self.hash_code(code=code, phone=phone, purpose=purpose)
         expires_at = timezone.now() + timedelta(seconds=self.settings.otp_ttl_seconds)
+        challenge_payload = dict(payload or {})
+        if self.settings.sms_debug_expose_otp:
+            challenge_payload["_debug_otp"] = code
 
         with transaction.atomic():
             OTPChallenge.objects.filter(
@@ -75,7 +88,7 @@ class OTPService:
                 phone=phone,
                 purpose=purpose,
                 code_hash=code_hash,
-                payload=payload or {},
+                payload=challenge_payload,
                 max_attempts=self.settings.otp_max_attempts,
                 expires_at=expires_at,
                 request_ip=ip_address,
@@ -151,7 +164,53 @@ class OTPService:
             challenge_id=str(challenge.id),
             debug_otp=debug_otp,
             test_mode=test_mode,
+            reused=False,
         )
+
+    def _reuse_active_challenge(self, *, phone: str, purpose: str) -> OTPSendResult | None:
+        """Return remaining timers for an in-flight OTP without sending a new SMS."""
+        cooldown_remaining = self.rate_limiter.get_resend_cooldown_remaining(
+            phone=phone,
+            purpose=purpose,
+        )
+        challenge = (
+            OTPChallenge.objects.filter(phone=phone, purpose=purpose, is_consumed=False)
+            .order_by("-created_at")
+            .first()
+        )
+
+        if challenge is not None and challenge.is_usable:
+            expires_in = max(0, int((challenge.expires_at - timezone.now()).total_seconds()))
+            debug_otp = None
+            if self.settings.sms_debug_expose_otp:
+                raw = (challenge.payload or {}).get("_debug_otp")
+                if isinstance(raw, str) and raw.isdigit():
+                    debug_otp = raw
+            return OTPSendResult(
+                phone=phone,
+                purpose=purpose,
+                expires_in=expires_in,
+                resend_available_in=max(0, cooldown_remaining),
+                challenge_id=str(challenge.id),
+                debug_otp=debug_otp,
+                test_mode=bool(debug_otp),
+                reused=True,
+            )
+
+        # OTP expired/missing but resend cooldown still running — open OTP UI with wait.
+        if cooldown_remaining > 0:
+            return OTPSendResult(
+                phone=phone,
+                purpose=purpose,
+                expires_in=0,
+                resend_available_in=cooldown_remaining,
+                challenge_id=str(challenge.id) if challenge is not None else "",
+                debug_otp=None,
+                test_mode=False,
+                reused=True,
+            )
+
+        return None
 
     def _is_test_mode_send(self, *, provider: SMSProvider, sms_result_provider: str) -> bool:
         if isinstance(provider, HybridSMSProvider):

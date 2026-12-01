@@ -52,12 +52,20 @@ def _login_success_data(user) -> dict:
     return {"user": _user_payload(user)}
 
 
-def _send_login_otp(phone: str, request: Request):
-    return LoginService().send_login_otp(raw_phone=phone, request=request)
+def _send_login_otp(phone: str, request: Request, *, force_new: bool = False):
+    return LoginService().send_login_otp(
+        raw_phone=phone,
+        request=request,
+        force_new=force_new,
+    )
 
 
-def _send_password_reset_otp(phone: str, request: Request):
-    return PasswordService().start_reset(raw_phone=phone, request=request)
+def _send_password_reset_otp(phone: str, request: Request, *, force_new: bool = False):
+    return PasswordService().start_reset(
+        raw_phone=phone,
+        request=request,
+        force_new=force_new,
+    )
 
 
 OTP_SEND_HANDLERS = {
@@ -112,10 +120,16 @@ class RegisterView(APIView):
         result = RegistrationService().start(
             raw_phone=serializer.validated_data["phone"],
             request=request,
+            force_new=bool(serializer.validated_data.get("forceResend")),
+        )
+        message = (
+            "کد تأیید قبلی هنوز معتبر است."
+            if result.reused
+            else "کد تأیید ارسال شد."
         )
         return success_response(
             code=AuthResponseCode.OTP_SENT,
-            message="کد تأیید ارسال شد.",
+            message=message,
             data=otp_send_payload(result),
         )
 
@@ -130,13 +144,19 @@ class OTPSendView(APIView):
         serializer.is_valid(raise_exception=True)
         phone = serializer.validated_data["phone"]
         purpose = serializer.validated_data["purpose"]
+        force_new = bool(serializer.validated_data.get("forceResend"))
         handler = OTP_SEND_HANDLERS.get(purpose)
         if handler is None:
             raise AuthServiceError(AuthErrorCode.VALIDATION_ERROR, "نوع عملیات مجاز نیست.")
-        result = handler(phone, request)
+        result = handler(phone, request, force_new=force_new)
+        message = (
+            "کد تأیید قبلی هنوز معتبر است."
+            if result.reused
+            else "کد تأیید ارسال شد."
+        )
         return success_response(
             code=AuthResponseCode.OTP_SENT,
-            message="کد تأیید ارسال شد.",
+            message=message,
             data=otp_send_payload(result),
         )
 
@@ -324,10 +344,16 @@ class ResetPasswordView(APIView):
         result = PasswordService().start_reset(
             raw_phone=serializer.validated_data["phone"],
             request=request,
+            force_new=bool(serializer.validated_data.get("forceResend")),
+        )
+        message = (
+            "کد تأیید قبلی هنوز معتبر است."
+            if result.reused
+            else "کد بازیابی ارسال شد."
         )
         return success_response(
             code=AuthResponseCode.OTP_SENT,
-            message="کد بازیابی ارسال شد.",
+            message=message,
             data=otp_send_payload(result),
         )
 
