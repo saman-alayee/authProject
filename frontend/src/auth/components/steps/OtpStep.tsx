@@ -93,11 +93,12 @@ export function OtpStep({ flow, variant }: Props) {
         </button>
       </div>
 
-      {copy.footer === 'password' && flow.hasPassword && (
+      {copy.footer === 'password' && (
         <button
           type="button"
-          className="link-btn footer-link"
+          className="link-btn footer-link footer-link-muted"
           onClick={() => {
+            flow.setPassword('')
             flow.setOtp('')
             flow.setStep('password')
           }}

@@ -568,6 +568,17 @@ input {
   text-align: right;
 }
 
+.footer-link-muted {
+  margin-top: 22px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: rgba(148, 178, 208, 0.55);
+}
+
+.footer-link-muted:hover {
+  color: rgba(176, 200, 224, 0.82);
+}
+
 .phone-row {
   display: flex;
   align-items: center;
