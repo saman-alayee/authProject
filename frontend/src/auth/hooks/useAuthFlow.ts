@@ -174,9 +174,7 @@ export function useAuthFlow({ active, onStepChange }: Options) {
       setInfo(null)
       setError(null)
       setStep('new_password')
-      verifyLockRef.current = false
     } catch (err) {
-      verifyLockRef.current = false
       if (
         activePurpose === 'password_reset' &&
         err instanceof AuthApiError &&
@@ -186,6 +184,9 @@ export function useAuthFlow({ active, onStepChange }: Options) {
         setDebugOtp(null)
       }
       throw err
+    } finally {
+      // Always release: success redirects away; failure must allow retry.
+      verifyLockRef.current = false
     }
   }
 

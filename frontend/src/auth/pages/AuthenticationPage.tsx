@@ -15,15 +15,18 @@ export function AuthenticationPage() {
   const bootstrappedRef = useRef(false)
   const redirectedRef = useRef(false)
 
+  const stepParamRef = useRef(searchParams.get('step'))
+  stepParamRef.current = searchParams.get('step')
+
   const pushStep = useCallback(
     (step: AuthStep) => {
       if (applyingHistoryRef.current) return
-      const current = searchParams.get('step')
-      if (current === step) return
+      if (stepParamRef.current === step) return
       setSearchParams({ step }, { replace: step === 'phone' && !bootstrappedRef.current })
       bootstrappedRef.current = true
+      stepParamRef.current = step
     },
-    [searchParams, setSearchParams],
+    [setSearchParams],
   )
 
   const flow = useAuthFlow({

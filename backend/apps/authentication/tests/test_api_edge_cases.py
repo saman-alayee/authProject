@@ -86,7 +86,8 @@ def test_check_phone_existing_without_password(user_without_password) -> None:
 
 
 @pytest.mark.django_db
-def test_otp_verify_rejects_password_reset_purpose(monkeypatch, user_with_password) -> None:
+def test_otp_verify_accepts_password_reset_purpose(monkeypatch, user_with_password) -> None:
+    """Password-reset OTP must be verified before the new-password step."""
     provider = patch_sms(monkeypatch)
     client = csrf_client()
     client.post("/api/auth/password/reset/", {"phone": user_with_password.phone}, format="json")
@@ -100,5 +101,7 @@ def test_otp_verify_rejects_password_reset_purpose(monkeypatch, user_with_passwo
         },
         format="json",
     )
-    assert response.status_code == 400
-    assert response.json()["code"] == "VALIDATION_ERROR"
+    assert response.status_code == 200
+    body = response.json()
+    assert body["code"] == "OTP_VERIFIED"
+    assert body["data"]["nextStep"] == "set_new_password"
