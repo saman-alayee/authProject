@@ -34,7 +34,6 @@ export function AuthenticationPage() {
     onStepChange: pushStep,
   })
 
-  // Browser back/forward → restore matching step.
   useEffect(() => {
     if (status !== 'anonymous') return
     const raw = searchParams.get('step')
@@ -63,19 +62,31 @@ export function AuthenticationPage() {
     navigate('/', { replace: true })
   }
 
+  useEffect(() => {
+    if (status !== 'anonymous') return
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape') exitToHome()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [status, navigate])
+
   if (status === 'loading' || status === 'authenticated') {
     return (
-      <SiteShell authOpen onOpenAuth={() => undefined} onOpenSettings={() => undefined}>
-        <div className="auth-page">
-          <div className="auth-page-bg" aria-hidden="true" />
-        </div>
+      <SiteShell onOpenAuth={() => undefined} onOpenSettings={() => undefined}>
+        {null}
       </SiteShell>
     )
   }
 
   return (
-    <SiteShell authOpen onOpenAuth={() => undefined} onOpenSettings={() => undefined}>
-      <AuthPanel flow={flow} onExit={exitToHome} />
+    <SiteShell
+      authOpen
+      authPanel={<AuthPanel flow={flow} onExit={exitToHome} />}
+      onOpenAuth={() => undefined}
+      onOpenSettings={() => undefined}
+    >
+      {null}
     </SiteShell>
   )
 }

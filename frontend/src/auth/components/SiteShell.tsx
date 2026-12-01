@@ -5,14 +5,22 @@ import { BrandLogo } from './BrandLogo'
 type Props = {
   children?: ReactNode
   authOpen?: boolean
+  authPanel?: ReactNode
   onOpenAuth: () => void
   onOpenSettings: () => void
 }
 
-export function SiteShell({ children, authOpen = false, onOpenAuth, onOpenSettings }: Props) {
+export function SiteShell({
+  children,
+  authOpen = false,
+  authPanel,
+  onOpenAuth,
+  onOpenSettings,
+}: Props) {
   const { status, user, logout, config } = useAuth()
   const [menuOpen, setMenuOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
+  const authSlotRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     if (!menuOpen) return
@@ -40,8 +48,8 @@ export function SiteShell({ children, authOpen = false, onOpenAuth, onOpenSettin
 
   return (
     <div
-      className={`site-shell${authOpen ? ' auth-mode' : ''}`}
-      style={authOpen ? undefined : { backgroundImage: `url(${heroUrl})` }}
+      className={`site-shell${authOpen ? ' auth-open' : ''}`}
+      style={{ backgroundImage: `url(${heroUrl})` }}
     >
       <header className="site-header glass">
         <div className="site-header-inner">
@@ -49,10 +57,22 @@ export function SiteShell({ children, authOpen = false, onOpenAuth, onOpenSettin
 
           {status === 'loading' && <div className="header-spacer" />}
 
-          {status === 'anonymous' && !authOpen && (
-            <button type="button" className="btn-header-auth" onClick={onOpenAuth}>
-              ورود / ثبت‌نام
-            </button>
+          {status === 'anonymous' && (
+            <div className={`auth-header-slot${authOpen ? ' is-open' : ''}`} ref={authSlotRef}>
+              <button
+                type="button"
+                className={`btn-header-auth${authOpen ? ' is-active' : ''}`}
+                aria-expanded={authOpen}
+                aria-haspopup="dialog"
+                onClick={() => {
+                  if (authOpen) return
+                  onOpenAuth()
+                }}
+              >
+                ورود / ثبت‌نام
+              </button>
+              {authOpen && authPanel}
+            </div>
           )}
 
           {status === 'authenticated' && user && (
@@ -124,6 +144,8 @@ export function SiteShell({ children, authOpen = false, onOpenAuth, onOpenSettin
           )}
         </div>
       </header>
+
+      {authOpen && <div className="auth-header-scrim" aria-hidden="true" />}
 
       <main className="site-main">{children}</main>
     </div>

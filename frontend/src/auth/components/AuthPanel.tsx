@@ -27,18 +27,34 @@ export function AuthPanel({ flow, onExit }: Props) {
   const Step = STEP_REGISTRY[flow.step]
 
   return (
-    <div className="auth-page" role="main">
-      {/* Decorative dim layer — not clickable, so accidental clicks cannot dismiss the form */}
-      <div className="auth-page-bg" aria-hidden="true" />
-      <div className={`auth-card${flow.loading ? ' is-loading' : ''}`}>
-        <Step flow={flow} />
-        <div className="auth-exit-row">
-          <button type="button" className="link-btn auth-exit-link" onClick={onExit} disabled={flow.loading}>
-            انصراف و بازگشت به صفحه اصلی
-          </button>
-        </div>
-        {flow.loading && <LoadingOverlay label="لطفاً صبر کنید..." />}
+    <div
+      className={`auth-card auth-card--header${flow.loading ? ' is-loading' : ''}`}
+      role="dialog"
+      aria-modal="true"
+      aria-label="ورود یا ثبت‌نام"
+    >
+      <div className="auth-panel-chrome">
+        <span className="auth-panel-eyebrow">حساب کاربری</span>
+        <button
+          type="button"
+          className="auth-panel-close"
+          aria-label="بستن"
+          onClick={onExit}
+          disabled={flow.loading}
+        >
+          ×
+        </button>
       </div>
+
+      <Step flow={flow} />
+
+      <div className="auth-exit-row">
+        <button type="button" className="link-btn auth-exit-link" onClick={onExit} disabled={flow.loading}>
+          انصراف
+        </button>
+      </div>
+
+      {flow.loading && <LoadingOverlay label="لطفاً صبر کنید..." />}
     </div>
   )
 }
