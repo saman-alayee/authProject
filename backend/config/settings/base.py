@@ -169,7 +169,8 @@ REST_FRAMEWORK = {
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "DEFAULT_THROTTLE_RATES": {
         "auth_check_phone": "30/min",
-        "auth_otp": "20/min",
+        # Keep above business SMS caps so phone-hour/day messages surface first.
+        "auth_otp": "60/min",
         # Secondary flood control; business lock is 5 failures / 15 minutes.
         "auth_login_password": "60/min",
         "auth_authenticated": "60/min",
