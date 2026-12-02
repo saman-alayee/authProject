@@ -52,14 +52,58 @@ def test_max_sends_per_phone(sms_provider, settings) -> None:
     clear_auth_settings_cache()
 
     service = OTPService(sms_provider=sms_provider)
-    service.send(phone="09124445566", purpose=OTPPurpose.LOGIN, ip_address="3.3.3.3")
-    cache.delete(f"auth:otp:cooldown:{OTPPurpose.LOGIN}:09124445566")
-    service.send(phone="09124445566", purpose=OTPPurpose.REGISTER, ip_address="3.3.3.3")
-    cache.delete(f"auth:otp:cooldown:{OTPPurpose.REGISTER}:09124445566")
+    service.send(phone="09124445566", purpose=OTPPurpose.LOGIN, ip_address="3.3.3.3", force_new=True)
+    service.send(
+        phone="09124445566",
+        purpose=OTPPurpose.REGISTER,
+        ip_address="3.3.3.3",
+        force_new=True,
+    )
 
     with pytest.raises(AuthServiceError) as exc:
-        service.send(phone="09124445566", purpose=OTPPurpose.PASSWORD_RESET, ip_address="3.3.3.3")
+        service.send(
+            phone="09124445566",
+            purpose=OTPPurpose.PASSWORD_RESET,
+            ip_address="3.3.3.3",
+            force_new=True,
+        )
     assert exc.value.code == "RATE_LIMITED"
+    assert "۶۰ دقیقه" in exc.value.message
+
+
+@pytest.mark.django_db
+def test_max_sends_per_phone_day(sms_provider, settings) -> None:
+    settings.AUTHENTICATION_OTP_MAX_SENDS_PER_PHONE_HOUR = 100
+    settings.AUTHENTICATION_OTP_MAX_SENDS_PER_PHONE_DAY = 3
+    settings.AUTHENTICATION_OTP_RESEND_COOLDOWN_SECONDS = 0
+    clear_auth_settings_cache()
+    service = OTPService(sms_provider=sms_provider)
+    phone = "09125556677"
+    for idx, purpose in enumerate(
+        (OTPPurpose.LOGIN, OTPPurpose.REGISTER, OTPPurpose.PASSWORD_RESET)
+    ):
+        service.send(phone=phone, purpose=purpose, ip_address=f"8.8.8.{idx}", force_new=True)
+    with pytest.raises(AuthServiceError) as exc:
+        service.send(phone=phone, purpose=OTPPurpose.LOGIN, ip_address="8.8.8.9", force_new=True)
+    assert exc.value.code == "RATE_LIMITED"
+    assert "روزانه" in exc.value.message
+
+
+@pytest.mark.django_db
+def test_site_day_sms_budget(sms_provider, settings) -> None:
+    settings.AUTHENTICATION_OTP_MAX_SENDS_PER_PHONE_HOUR = 100
+    settings.AUTHENTICATION_OTP_MAX_SENDS_PER_PHONE_DAY = 100
+    settings.AUTHENTICATION_OTP_MAX_SENDS_PER_IP_HOUR = 100
+    settings.AUTHENTICATION_OTP_MAX_SENDS_SITE_DAY = 2
+    settings.AUTHENTICATION_OTP_RESEND_COOLDOWN_SECONDS = 0
+    clear_auth_settings_cache()
+    service = OTPService(sms_provider=sms_provider)
+    service.send(phone="09121110001", purpose=OTPPurpose.LOGIN, ip_address="1.1.1.1", force_new=True)
+    service.send(phone="09121110002", purpose=OTPPurpose.LOGIN, ip_address="1.1.1.2", force_new=True)
+    with pytest.raises(AuthServiceError) as exc:
+        service.send(phone="09121110003", purpose=OTPPurpose.LOGIN, ip_address="1.1.1.3", force_new=True)
+    assert exc.value.code == "RATE_LIMITED"
+    assert "سامانه" in exc.value.message
 
 
 @pytest.mark.django_db
@@ -69,13 +113,11 @@ def test_max_sends_per_ip(sms_provider, settings) -> None:
     clear_auth_settings_cache()
     service = OTPService(sms_provider=sms_provider)
 
-    service.send(phone="09120000001", purpose=OTPPurpose.LOGIN, ip_address="9.9.9.9")
-    cache.delete(f"auth:otp:cooldown:{OTPPurpose.LOGIN}:09120000001")
-    service.send(phone="09120000002", purpose=OTPPurpose.LOGIN, ip_address="9.9.9.9")
-    cache.delete(f"auth:otp:cooldown:{OTPPurpose.LOGIN}:09120000002")
+    service.send(phone="09120000001", purpose=OTPPurpose.LOGIN, ip_address="9.9.9.9", force_new=True)
+    service.send(phone="09120000002", purpose=OTPPurpose.LOGIN, ip_address="9.9.9.9", force_new=True)
 
     with pytest.raises(AuthServiceError) as exc:
-        service.send(phone="09120000003", purpose=OTPPurpose.LOGIN, ip_address="9.9.9.9")
+        service.send(phone="09120000003", purpose=OTPPurpose.LOGIN, ip_address="9.9.9.9", force_new=True)
     assert exc.value.code == "RATE_LIMITED"
 
 

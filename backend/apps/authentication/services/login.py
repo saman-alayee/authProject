@@ -9,6 +9,7 @@ from apps.authentication.selectors.users import get_user_by_phone
 from apps.authentication.services.audit import record_audit
 from apps.authentication.services.base import OTPBackedService
 from apps.authentication.services.otp import OTPSendResult
+from apps.authentication.services.password_rate_limit import PasswordLoginRateLimiter
 from apps.authentication.services.phone import PhoneService
 from apps.authentication.services.session import SessionService
 from apps.authentication.utils.exceptions import AuthServiceError
@@ -17,6 +18,10 @@ from apps.authentication.utils.request import get_client_ip
 
 
 class LoginService(OTPBackedService):
+    def __init__(self, *args, **kwargs) -> None:
+        super().__init__(*args, **kwargs)
+        self.password_limiter = PasswordLoginRateLimiter()
+
     def send_login_otp(
         self,
         *,
@@ -81,13 +86,15 @@ class LoginService(OTPBackedService):
     ) -> User:
         phone = PhoneService.normalize(raw_phone)
         password = to_english_digits(password)
+        ip_address = get_client_ip(request)
         SessionService.ensure_can_authenticate(request, phone)
+        self.password_limiter.enforce_allowed(phone=phone, ip_address=ip_address)
+
         user = get_user_by_phone(phone)
         if user is None:
-            raise AuthServiceError(
-                "INVALID_CREDENTIALS",
-                "شماره موبایل یا رمز عبور نادرست است.",
-            )
+            # Count against IP only (unknown phone) to slow credential spraying.
+            raise self.password_limiter.record_failure(phone=phone, ip_address=ip_address)
+
         if not user.has_password:
             raise AuthServiceError(
                 "PASSWORD_NOT_SET",
@@ -102,19 +109,17 @@ class LoginService(OTPBackedService):
                 phone=phone,
                 user=user,
                 success=False,
-                ip_address=get_client_ip(request),
+                ip_address=ip_address,
             )
-            raise AuthServiceError(
-                "INVALID_CREDENTIALS",
-                "شماره موبایل یا رمز عبور نادرست است.",
-            )
+            raise self.password_limiter.record_failure(phone=phone, ip_address=ip_address)
 
+        self.password_limiter.clear_phone_failures(phone=phone)
         SessionService.create_session(request, authenticated)
         record_audit(
             event_type="login_password",
             phone=phone,
             user=authenticated,
             success=True,
-            ip_address=get_client_ip(request),
+            ip_address=ip_address,
         )
         return authenticated

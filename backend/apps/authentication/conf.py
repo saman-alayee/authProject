@@ -22,7 +22,12 @@ class AuthenticationSettings:
     otp_max_attempts: int
     otp_resend_cooldown_seconds: int
     otp_max_sends_per_phone_hour: int
+    otp_max_sends_per_phone_day: int
     otp_max_sends_per_ip_hour: int
+    otp_max_sends_site_day: int
+    password_max_failures_per_phone: int
+    password_max_failures_per_ip: int
+    password_lock_window_seconds: int
     otp_pepper: str
     invalidate_other_sessions_on_password_change: bool
     sms_provider: str
@@ -75,7 +80,12 @@ def get_auth_settings() -> AuthenticationSettings:
         otp_max_attempts=int(_get("OTP_MAX_ATTEMPTS", 5)),
         otp_resend_cooldown_seconds=int(_get("OTP_RESEND_COOLDOWN_SECONDS", 120)),
         otp_max_sends_per_phone_hour=int(_get("OTP_MAX_SENDS_PER_PHONE_HOUR", 5)),
+        otp_max_sends_per_phone_day=int(_get("OTP_MAX_SENDS_PER_PHONE_DAY", 20)),
         otp_max_sends_per_ip_hour=int(_get("OTP_MAX_SENDS_PER_IP_HOUR", 20)),
+        otp_max_sends_site_day=int(_get("OTP_MAX_SENDS_SITE_DAY", 5000)),
+        password_max_failures_per_phone=int(_get("PASSWORD_MAX_FAILURES_PER_PHONE", 5)),
+        password_max_failures_per_ip=int(_get("PASSWORD_MAX_FAILURES_PER_IP", 25)),
+        password_lock_window_seconds=int(_get("PASSWORD_LOCK_WINDOW_SECONDS", 900)),
         otp_pepper=str(_get("OTP_PEPPER", settings.SECRET_KEY)),
         invalidate_other_sessions_on_password_change=bool(
             _get("INVALIDATE_OTHER_SESSIONS_ON_PASSWORD_CHANGE", True)
